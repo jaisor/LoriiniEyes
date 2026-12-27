@@ -19,13 +19,14 @@
   output { text-align: right; font-variant-numeric: tabular-nums; color: #a6a39c; }
   button, select { font: inherit; color: inherit; background: #2b2f34; border: 1px solid #434950; border-radius: 6px; padding: 5px 11px; margin: 0 4px 6px 0; cursor: pointer; }
   button:hover { background: #383d44; }
+  button[aria-pressed=true] { background: #56762c; border-color: #7fae3f; }
   #status { margin-top: 18px; white-space: pre-line; font-variant-numeric: tabular-nums; }
   #status.error { color: #ff9d86; }
 </style>
 </head>
 <body>
 <h1 id="name">Eye preview</h1>
-<p>Drag over the eyes to move the gaze. Each is a 240x240 display.</p>
+<p>Drag over the eyes to give them something to look at. Each is a 240x240 display.</p>
 <div id="eyes">
   <canvas id="viewerLeft" width="240" height="240"></canvas>
   <canvas id="viewerRight" width="240" height="240"></canvas>
@@ -37,6 +38,8 @@
     <label>Gaze y <input id="y" type="range" min="-20" max="20" value="0"><output></output></label>
     <label>Upper lid <input id="upper" type="range" min="0" max="100" value="0"><output></output></label>
     <label>Lower lid <input id="lower" type="range" min="0" max="100" value="0"><output></output></label>
+    <label>Slant <input id="tilt" type="range" min="-100" max="100" value="0"><output></output></label>
+    <label>Smile <input id="smile" type="range" min="0" max="100" value="0"><output></output></label>
     <label>Pupil <input id="pupil" type="range" min="0" max="100" value="35"><output></output></label>
   </section>
   <section>
@@ -45,7 +48,12 @@
     <button id="winkViewerLeft">Wink left one</button><button id="winkViewerRight">Wink right one</button>
     <label class="check"><input id="alive" type="checkbox" checked>Look around and blink by itself</label>
     <label class="check"><input id="follow" type="checkbox" checked>Upper lid follows the gaze</label>
+    <label class="check"><input id="moods" type="checkbox">Change expression now and then</label>
     <label class="check"><input id="slow" type="checkbox">Quarter speed</label>
+  </section>
+  <section>
+    <h2>Expression</h2>
+    <div id="expressions"></div>
   </section>
   <section>
     <h2>Compare</h2>

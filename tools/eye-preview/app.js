@@ -1,15 +1,17 @@
 // The preview page: loads a set, moves the eyes and shows them at 30 frames a second, the displays' target.
 import { SIZE, buildEye, drawEye } from "./eye.js";
+import { EXPRESSIONS, Motion, poseFor } from "./motion.js";
 
 const FRAME_MS = 1000 / 30;
 const $ = (id) => document.getElementById(id);
-const sliders = ["x", "y", "upper", "lower", "pupil"];
+const sliders = ["x", "y", "upper", "lower", "tilt", "smile", "pupil"];
+const scale = (id) => (id === "x" || id === "y" ? 1 : 100);   // Gaze is in pixels, the others in percent
 const canvases = [$("viewerLeft"), $("viewerRight")].map((c) => {
   const ctx = c.getContext("2d");
   return { ctx, image: ctx.createImageData(SIZE, SIZE) };
 });
 const frame = new Uint16Array(SIZE * SIZE);
-let eye = null;
+let eye = null, motion = null;
 
 // Loading ------------------------------------------------------------------------------------------
 
@@ -33,6 +35,9 @@ async function loadSet(read) {
       if (name) images[key] = await pixels(await read(name));
     }
     eye = buildEye(config, images);
+    motion = new Motion(config.gaze);
+    motion.moods = $("moods").checked;
+    showExpression(null);
     $("name").textContent = config.name;
     for (const axis of ["x", "y"]) {
       $(axis).min = -config.gaze[axis];
@@ -59,55 +64,17 @@ const fromFolder = (files) => async (name) => {
 
 // Motion -------------------------------------------------------------------------------------------
 
-const random = (lo, hi) => lo + Math.random() * (hi - lo);
-const ease = (t) => t * t * (3 - 2 * t);
-let clock = 0;                                    // Animation time, ms
-const blinks = [null, null];                      // Per eye: { start, close, hold, open }
-let move = { fromX: 0, fromY: 0, x: 0, y: 0, start: 0, ms: 1 };
-let nextMove = 800, nextBlink = 2500, pupilTarget = 35;
+const alive = () => $("alive").checked;
 
-function blink(which, slow) {
-  const times = slow ? { close: 600, hold: 250, open: 750 } : { close: random(80, 120), hold: random(40, 80), open: random(120, 200) };
-  for (const i of which) blinks[i] = { start: clock, ...times };
-}
-
-function blinkAmount(i) {
-  const b = blinks[i];
-  if (!b) return 0;
-  const t = clock - b.start;
-  if (t < b.close) return ease(t / b.close);
-  if (t < b.close + b.hold) return 1;
-  if (t < b.close + b.hold + b.open) return 1 - ease((t - b.close - b.hold) / b.open);
-  blinks[i] = null;
-  return 0;
-}
-
-function lookAround() {
-  if (clock >= nextMove) {
-    const { x: rx, y: ry } = eye.config.gaze;
-    const small = Math.random() < 0.35;           // A small shift, or a jump to somewhere else
-    const angle = random(0, 2 * Math.PI), r = Math.sqrt(Math.random());
-    const x = small ? move.x + random(-3, 3) : rx * r * Math.cos(angle);
-    const y = small ? move.y + random(-3, 3) : ry * r * Math.sin(angle);
-    move = {
-      fromX: +$("x").value, fromY: +$("y").value, start: clock,
-      x: Math.max(-rx, Math.min(rx, x)), y: Math.max(-ry, Math.min(ry, y)),
-    };
-    move.ms = 50 + 2.5 * Math.hypot(move.x - move.fromX, move.y - move.fromY);
-    nextMove = clock + move.ms + (small ? random(200, 700) : random(500, 2600));
-    if (!small) pupilTarget = random(15, 75);
+// The pose both eyes share: from the motion, shown on the sliders, or from the sliders
+function currentPose(dt) {
+  const pose = motion.step(dt);
+  if (alive()) {
+    for (const id of sliders) $(id).value = pose[id] * scale(id);
+    return pose;
   }
-  const t = ease(Math.min(1, (clock - move.start) / move.ms));
-  $("x").value = move.fromX + (move.x - move.fromX) * t;
-  $("y").value = move.fromY + (move.y - move.fromY) * t;
-  pupil += (pupilTarget - pupil) * 0.04;
-  $("pupil").value = pupil;
-  if (clock >= nextBlink) {
-    blink([0, 1], Math.random() < 0.12);
-    nextBlink = clock + random(3000, 9000);
-  }
+  return { ...Object.fromEntries(sliders.map((id) => [id, $(id).value / scale(id)])), uneven: 0, closing: pose.closing };
 }
-let pupil = 35;
 
 // Drawing ------------------------------------------------------------------------------------------
 
@@ -123,18 +90,13 @@ function show(target) {
   target.ctx.putImageData(target.image, 0, 0);
 }
 
-function draw() {
-  const v = Object.fromEntries(sliders.map((id) => [id, +$(id).value]));
-  for (const id of sliders) $(id).nextElementSibling.textContent = v[id];
+function draw(pose) {
+  for (const id of sliders) $(id).nextElementSibling.textContent = $(id).value;
   let outside = 0;
   for (let i = 0; i < 2; i++) {
-    const closing = blinkAmount(i);
-    // Looking down lowers the upper lid
-    const rest = v.upper / 100 + ($("follow").checked ? Math.max(0, v.y / eye.config.gaze.y) * eye.config.lids.follow : 0);
-    let upper = rest + (1 - rest) * closing;
-    let lower = v.lower / 100 + (1 - v.lower / 100) * closing;
-    if ($("steps").checked) [upper, lower] = [upper, lower].map((a) => Math.round(a * 4) / 4);
-    outside += drawEye(eye, { x: v.x, y: v.y, upper, lower, pupil: v.pupil / 100 }, i === 1, frame, { flat: $("flat").checked });
+    const p = poseFor(i, pose, eye.config, $("follow").checked);
+    if ($("steps").checked) for (const lid of ["upper", "lower"]) p[lid] = Math.round(p[lid] * 4) / 4;
+    outside += drawEye(eye, p, i === 1, frame, { flat: $("flat").checked });
     show(canvases[i]);
   }
   const space = 0x9e0000;
@@ -146,32 +108,50 @@ let last = 0;
 function tick(now) {
   requestAnimationFrame(tick);
   if (!eye || now - last < FRAME_MS - 2) return;
-  clock += Math.min(100, now - last) * ($("slow").checked ? 0.25 : 1);
+  const dt = Math.min(100, now - last) * ($("slow").checked ? 0.25 : 1);
   last = now;
-  if ($("alive").checked) lookAround();
-  draw();
+  draw(currentPose(dt));
+  if (motion.name !== shown) showExpression(motion.name);
 }
 
 // Controls -----------------------------------------------------------------------------------------
 
-$("blink").onclick = () => blink([0, 1], false);
-$("slowBlink").onclick = () => blink([0, 1], true);
-$("winkViewerLeft").onclick = () => blink([0], false);
-$("winkViewerRight").onclick = () => blink([1], false);
-for (const id of ["x", "y", "pupil"]) $(id).oninput = () => ($("alive").checked = false);
-$("alive").onchange = () => {
-  pupil = +$("pupil").value;
-  move = { fromX: +$("x").value, fromY: +$("y").value, x: +$("x").value, y: +$("y").value, start: clock, ms: 1 };
-  nextMove = clock + 300;
-};
-$("eyes").onpointerdown = (e) => { $("eyes").setPointerCapture(e.pointerId); point(e); };
-$("eyes").onpointermove = (e) => { if (e.buttons) point(e); };
-function point(e) {
+$("blink").onclick = () => motion?.blink([0, 1]);
+$("slowBlink").onclick = () => motion?.blink([0, 1], true);
+$("winkViewerLeft").onclick = () => motion?.blink([0]);
+$("winkViewerRight").onclick = () => motion?.blink([1]);
+$("moods").onchange = () => { if (motion) motion.moods = $("moods").checked; };
+for (const id of sliders) $(id).oninput = () => ($("alive").checked = false);
+
+let shown = null;
+const expressionButtons = [null, ...Object.keys(EXPRESSIONS)].map((name) => {
+  const button = document.createElement("button");
+  button.textContent = name ?? "none";
+  button.onclick = () => {
+    $("alive").checked = true;
+    motion?.express(name);
+  };
+  $("expressions").append(button);
+  return [name, button];
+});
+function showExpression(name) {
+  shown = name;
+  for (const [of, button] of expressionButtons) button.setAttribute("aria-pressed", of === name);
+}
+
+// Dragging gives the eyes something to look at, as a sound will. Let go, and they soon look around again.
+$("eyes").onpointerdown = (e) => { $("eyes").setPointerCapture(e.pointerId); point(e, Infinity); };
+$("eyes").onpointermove = (e) => { if (e.buttons) point(e, Infinity); };
+$("eyes").onpointerup = (e) => point(e, 1000);
+$("eyes").onpointercancel = (e) => point(e, 0);
+function point(e, ms) {
   if (!eye) return;
-  $("alive").checked = false;
   const box = $("eyes").getBoundingClientRect();
-  $("x").value = ((e.clientX - box.left) / box.width * 2 - 1) * eye.config.gaze.x;
-  $("y").value = ((e.clientY - box.top) / box.height * 2 - 1) * eye.config.gaze.y;
+  const x = ((e.clientX - box.left) / box.width * 2 - 1) * eye.config.gaze.x;
+  const y = ((e.clientY - box.top) / box.height * 2 - 1) * eye.config.gaze.y;
+  if (alive()) return motion.lookAt(x, y, ms);
+  $("x").value = x;
+  $("y").value = y;
 }
 $("pick").onclick = () => $("folder").click();
 $("folder").onchange = (e) => { if (e.target.files.length) loadSet(fromFolder(e.target.files)); };

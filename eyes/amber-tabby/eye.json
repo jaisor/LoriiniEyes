@@ -1,0 +1,104 @@
+{
+  "name": "Amber Tabby",
+  "eyeball": {
+    "image": "eyeball.png",
+    "radius": 135
+  },
+  "gaze": {
+    "x": 40,
+    "y": 20
+  },
+  "pupil": {
+    "color": "#060403",
+    "width": [
+      6,
+      75
+    ],
+    "height": [
+      138,
+      158
+    ],
+    "taper": 0.88
+  },
+  "highlight": {
+    "image": "highlight.png",
+    "x": 82,
+    "y": 83,
+    "follow": 0.15
+  },
+  "lids": {
+    "open": "open.png",
+    "closed": "closed.png",
+    "closedLine": [
+      [
+        16,
+        113
+      ],
+      [
+        32,
+        123
+      ],
+      [
+        48,
+        132
+      ],
+      [
+        64,
+        139
+      ],
+      [
+        80,
+        145
+      ],
+      [
+        96,
+        150
+      ],
+      [
+        112,
+        153
+      ],
+      [
+        128,
+        155
+      ],
+      [
+        144,
+        155
+      ],
+      [
+        160,
+        154
+      ],
+      [
+        176,
+        151
+      ],
+      [
+        192,
+        147
+      ],
+      [
+        208,
+        142
+      ],
+      [
+        224,
+        135
+      ]
+    ],
+    "feather": 12,
+    "shadow": 14,
+    "follow": 0.32
+  },
+  "lashes": {
+    "upper": {
+      "image": "lashes_upper.png",
+      "root": 32
+    },
+    "lower": {
+      "image": "lashes_lower.png",
+      "root": 3
+    }
+  }
+}

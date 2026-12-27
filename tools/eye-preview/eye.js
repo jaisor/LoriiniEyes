@@ -69,6 +69,12 @@ export function buildEye(config, images) {
     }
   }
 
+  for (const name of ["upper", "lower"]) {
+    if (images[name] && images[name].width !== SIZE) {
+      throw new Error(`The ${name} lashes are ${images[name].width} wide, they have to be ${SIZE}`);
+    }
+  }
+
   // The open lids' edges are where the opening in the open picture starts and ends in each column
   const upperOpen = new Int16Array(SIZE), lowerOpen = new Int16Array(SIZE), closedLine = new Int16Array(SIZE);
   const alpha = (x, y) => images.open.data[(y * SIZE + x) * 4 + 3];
@@ -119,7 +125,10 @@ export function buildEye(config, images) {
 
 const upperEdge = new Int16Array(SIZE), lowerEdge = new Int16Array(SIZE);   // This frame's lid edges
 
-// pose: { x, y, upper, lower, pupil }: gaze in pixels, how far each lid is closed and the pupil open, 0..1
+// pose: { x, y, upper, lower, pupil, tilt, smile }: gaze in pixels, how far each lid is closed and the pupil
+// open, 0..1. tilt slants the upper lid, -1..1: positive is lower at the nose (angry), negative at the outer
+// corner (sad). smile pushes the lower lid up, 0..1: halfway is a level edge, more an arch. Both give way as
+// the lids close, so closed lids always meet.
 // options: { flat } moves the eyeball without rounding it, for comparison
 // out: SIZE * SIZE RGB565. Returns how many pixels looked outside the eyeball picture (should be 0).
 export function drawEye(eye, pose, mirrored, out, options = {}) {
@@ -128,9 +137,13 @@ export function drawEye(eye, pose, mirrored, out, options = {}) {
   const artGx = mirrored ? -gx : gx;
 
   const closeU = Math.round(clamp(pose.upper, 0, 1) * 256), closeL = Math.round(clamp(pose.lower, 0, 1) * 256);
+  const slant = (Math.round(clamp(pose.tilt ?? 0, -1, 1) * 256) * (256 - closeU)) >> 8;
+  const push = (Math.round(clamp(pose.smile ?? 0, 0, 1) * 256) * (256 - closeL)) >> 8;
   for (let x = 0; x < SIZE; x++) {
-    upperEdge[x] = eye.upperOpen[x] + (((eye.closedLine[x] - eye.upperOpen[x]) * closeU) >> 8);
-    lowerEdge[x] = eye.lowerOpen[x] + (((eye.closedLine[x] - eye.lowerOpen[x]) * closeL) >> 8);
+    const closeHere = clamp(closeU + ((slant * (2 * x + 1 - SIZE) / SIZE) | 0), 0, 256);
+    upperEdge[x] = eye.upperOpen[x] + (((eye.closedLine[x] - eye.upperOpen[x]) * closeHere) >> 8);
+    lowerEdge[x] = Math.max(upperEdge[x], eye.lowerOpen[x] + (((eye.closedLine[x] - eye.lowerOpen[x]) * closeL) >> 8)
+      - (((eye.lowerOpen[x] - eye.upperOpen[x]) * push) >> 8));
   }
 
   // Half the pupil's width at each row of the eyeball picture
@@ -181,7 +194,7 @@ export function drawEye(eye, pose, mirrored, out, options = {}) {
           c = blend565(c, highlight.color[i], highlight.alpha[i]);
         }
         const below = (y16 - eu) >> Q;
-        if (below < shadow) c = blend565(c, 0, (((shadow - Math.max(0, below)) * 18) / shadow) | 0);
+        if (shadow && below < shadow) c = blend565(c, 0, (((shadow - Math.max(0, below)) * 18) / shadow) | 0);
       }
 
       // Lids: past the open edge is the open picture; what has slid over the eye comes from the closed one,
@@ -213,7 +226,9 @@ export function drawEye(eye, pose, mirrored, out, options = {}) {
 function lid(eye, x, y, beyond, slid, shift, feather) {
   const i = y * SIZE + x;
   if (slid <= 0 || beyond >= feather * ONE) return eye.open[i];
-  const moved = eye.closed[clamp(y + shift, 0, SIZE - 1) * SIZE + x];
+  // A lower lid pushed far up needs more skin than there is below: mirror what's there
+  const row = y + shift < SIZE ? Math.max(0, y + shift) : 2 * SIZE - 1 - y - shift;
+  const moved = eye.closed[row * SIZE + x];
   if (beyond <= 0) return moved;
   const w = 32 - ((beyond * 32) / (feather * ONE) | 0);
   return blend565(eye.open[i], moved, (w * Math.min(slid, feather * ONE) / (feather * ONE)) | 0);
