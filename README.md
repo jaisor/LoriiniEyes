@@ -62,6 +62,11 @@ PlatformIO downloads Loriini Base at the release named in [platformio.ini](platf
 the same time, clone it next to this repository and use `symlink://../LoriiniBase` instead; put the release tag
 back before committing.
 
+## Eye preview
+
+The eyes can be tried on a computer, without a board: [docs/EYE_SETS.md](docs/EYE_SETS.md) has how, and how the
+artwork is made up.
+
 ## First boot
 
 With no network configured the device starts an access point, `LoriiniEyes_<chip id>`, password `password123`. Join
@@ -76,6 +81,9 @@ the serial log shows its address. The web UI, MQTT and factory reset are describ
 | [src/main.cpp](src/main.cpp) | Registers the gadget's modules with `Loriini`, then starts it |
 | [include/loriini_config.h](include/loriini_config.h) | Compile-time options, read by the base too |
 | [partitions.csv](partitions.csv) | Flash layout: two 3MB app slots, 9.9MB for eye sets |
+| [eyes/](eyes) | Eye sets: artwork and settings, one folder each |
+| [tools/eye-preview/](tools/eye-preview) | The desktop preview |
+| [docs/EYE_SETS.md](docs/EYE_SETS.md) | How an eye is made up, and the artwork's layout |
 | [docs/PLAN.md](docs/PLAN.md) | Plan, milestones and open questions |
 
 ## License

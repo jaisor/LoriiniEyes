@@ -8,7 +8,7 @@ decisions.
 |---|---|---|
 | 0 | [Foundation](#0-foundation) | Done; not yet run on a board |
 | 1 | [Displays](#1-displays) | |
-| 2 | [Drawing an eye](#2-drawing-an-eye) | |
+| 2 | [Drawing an eye](#2-drawing-an-eye) | Design agreed, tried in the desktop preview |
 | 3 | [Looking, blinking, winking](#3-looking-blinking-winking) | |
 | 4 | [Control](#4-control) | |
 | 5 | [Eye sets on the device](#5-eye-sets-on-the-device) | |
@@ -22,12 +22,13 @@ Milestones 1 to 6 build on each other. 7 only needs the foundation, so it can mo
 
 - **Two GC9A01 displays and two INMP441 microphones**, an eye per display.
 - **A gadget on Loriini Base**, as a library pinned to a release. The base isn't copied or edited here.
-- **ESP32-S3 N16R8, base in headless mode** (*assumed, please confirm*). The displays and microphones take 13 pins,
+- **ESP32-S3 N16R8, base in headless mode**. The displays and microphones take 13 pins,
   or 9 with one SPI bus and no backlight control; the Waveshare LCD board has 4 free, plus its I2C bus. The images
   need the PSRAM and the 16MB flash.
 - **Flash layout now rather than later**: two 3MB app slots and 9.9MB for eye sets. OTA can't change it.
 - **Free ElegantOTA**, so the build and CI need no access to a private repository. ElegantOTA Pro, as in Loriini
   Sensor, is a one-line change plus a deploy key secret.
+- **Layered eyes with sliding lids**, designed in a desktop preview before the firmware: [EYE_SETS.md](EYE_SETS.md).
 
 ## Milestones
 
@@ -55,16 +56,13 @@ Both displays show something, fast enough to animate.
 
 One eye set, built into the firmware, drawn properly at any gaze position and any eyelid opening.
 
-- Choose how an eye is made up. *Proposed*: layers, rather than one picture per pose: an eyeball image larger than
-  the display that shifts with the gaze, iris and pupil, and upper and lower eyelids over it. A few images then
-  give every pose, and the pupil can change size.
-- Define the eye set format around that: images, sizes, how far the eye can move, separate left and right eyes or
-  one mirrored.
+- The layers and the artwork are worked out in the desktop preview: [EYE_SETS.md](EYE_SETS.md). Port
+  `tools/eye-preview/eye.js` to C++, and measure it.
+- Settle the packed `.eye` file, and write the converter from a set's folder to it.
 - Draw in strips from PSRAM through a small buffer in internal RAM: two full frames are 230KB, a lot of the
   internal RAM beside WiFi.
-- A script that turns ordinary images into an eye set.
 
-**Done when** a set made by the script shows on both displays, and gaze, lids and pupil move without tearing or
+**Done when** a set made by the converter shows on both displays, and gaze, lids and pupil move without tearing or
 dropping below 30 fps.
 
 ### 3. Looking, blinking, winking
@@ -100,8 +98,7 @@ Several sets, switched without a new firmware.
 - Upload, list, select and delete on the web UI; the selected set is a setting.
 - Check a set before using it, and load it without the eyes freezing.
 
-A full-screen 16-bit image is 115KB, so the partition holds almost 90 uncompressed ones. Compression is worth
-deciding on in milestone 2, with the format.
+The placeholder set is 481KB uncompressed, so about 21 fit. Compression can wait until that is too few.
 
 **Done when** a set can be uploaded, selected and deleted from the browser, survives a reboot, and a broken file
 leaves the eyes on the previous set.
@@ -146,9 +143,8 @@ samples or frames.
 
 | Question | Needed for |
 |---|---|
-| Is the ESP32-S3 N16R8 the board to use, or is there another one at hand? A Seeed XIAO ESP32S3 has just enough pins with one SPI bus, and half the flash. | 1 |
 | Do the display modules have a backlight pin? | 1 |
-| What style of eyes: realistic, cartoon, both? Is there artwork to start from? | 2 |
+| Do the sliding lids suit the real artwork, or does it need poses in between? The placeholder looks right. | 2 |
 | Where will the eye set catalog live? Who can add to it? | 6 |
 | What are the microphones for, beyond looking towards a sound? | 7, 8 |
 | "Eyes mode" suggests more modes. Which? That decides when a mode setting is needed. | 4 |

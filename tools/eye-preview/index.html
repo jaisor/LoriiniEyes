@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eye preview - Loriini Eyes</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.45 system-ui, sans-serif; background: #15171a; color: #e6e4df; }
+  body { margin: 0 auto; padding: 20px; max-width: 900px; }
+  h1 { font-size: 1.15rem; margin: 0 0 2px; }
+  p { margin: 0; color: #a6a39c; }
+  #eyes { display: flex; justify-content: center; gap: 5%; margin: 20px 0; touch-action: none; cursor: crosshair; }
+  canvas { width: 42%; max-width: 360px; aspect-ratio: 1; border-radius: 50%; background: #000; box-shadow: 0 0 0 8px #24272b; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px 28px; }
+  h2 { font-size: .95rem; margin: 0 0 8px; }
+  label { display: grid; grid-template-columns: 92px 1fr 46px; gap: 8px; align-items: center; margin: 5px 0; }
+  label.check { grid-template-columns: 20px 1fr; }
+  input { margin: 0; accent-color: #7fae3f; min-width: 0; }
+  output { text-align: right; font-variant-numeric: tabular-nums; color: #a6a39c; }
+  button, select { font: inherit; color: inherit; background: #2b2f34; border: 1px solid #434950; border-radius: 6px; padding: 5px 11px; margin: 0 4px 6px 0; cursor: pointer; }
+  button:hover { background: #383d44; }
+  #status { margin-top: 18px; white-space: pre-line; font-variant-numeric: tabular-nums; }
+  #status.error { color: #ff9d86; }
+</style>
+</head>
+<body>
+<h1 id="name">Eye preview</h1>
+<p>Drag over the eyes to move the gaze. Each is a 240x240 display.</p>
+<div id="eyes">
+  <canvas id="viewerLeft" width="240" height="240"></canvas>
+  <canvas id="viewerRight" width="240" height="240"></canvas>
+</div>
+<main>
+  <section>
+    <h2>Pose</h2>
+    <label>Gaze x <input id="x" type="range" min="-40" max="40" value="0"><output></output></label>
+    <label>Gaze y <input id="y" type="range" min="-20" max="20" value="0"><output></output></label>
+    <label>Upper lid <input id="upper" type="range" min="0" max="100" value="0"><output></output></label>
+    <label>Lower lid <input id="lower" type="range" min="0" max="100" value="0"><output></output></label>
+    <label>Pupil <input id="pupil" type="range" min="0" max="100" value="35"><output></output></label>
+  </section>
+  <section>
+    <h2>Motion</h2>
+    <button id="blink">Blink</button><button id="slowBlink">Slow blink</button>
+    <button id="winkViewerLeft">Wink left one</button><button id="winkViewerRight">Wink right one</button>
+    <label class="check"><input id="alive" type="checkbox" checked>Look around and blink by itself</label>
+    <label class="check"><input id="follow" type="checkbox" checked>Upper lid follows the gaze</label>
+    <label class="check"><input id="slow" type="checkbox">Quarter speed</label>
+  </section>
+  <section>
+    <h2>Compare</h2>
+    <label class="check"><input id="steps" type="checkbox">Only five lid positions</label>
+    <label class="check"><input id="flat" type="checkbox">Flat eyeball, not rounded</label>
+    <h2 style="margin-top:14px">Artwork</h2>
+    <button id="pick">Open a set's folder</button>
+    <input id="folder" type="file" webkitdirectory hidden>
+  </section>
+</main>
+<p id="status">Loading</p>
+<script type="module" src="app.js"></script>
+</body>
+</html>
