@@ -1,0 +1,32 @@
+name: PlatformIO CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+          key: ${{ runner.os }}-pio
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio intelhex
+      - name: Build
+        run: pio run
+      - name: Artifact name
+        run: echo "REF_SLUG=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_ENV"   # Branch names may have slashes
+      - name: Upload BIN Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ env.REF_SLUG }}.bin
+          path: .pio/build/esp32s3_n16r8/firmware.bin
+          if-no-files-found: error
