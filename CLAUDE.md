@@ -23,7 +23,7 @@ pio device monitor           # native USB CDC
 ## How it fits the base
 
 - **Headless build** (`-D LORIINI_HEADLESS`): the base's touch screen UI (`CDisplay`, pages, Help) is off, as are its buttons, buzzer and battery. The two eye displays are this gadget's own hardware, driven by `CEyeDisplay` on ESP-IDF's `esp_lcd`. GFX Library for Arduino is `lib_ignore`d.
-- Features are `CModule`s registered in `main.cpp` with `Loriini.addModule()` before `Loriini.begin()`: `addSettings()`, `begin()`, `loop()`, plus the web and MQTT hooks. `../LoriiniBase/examples/Gadget` shows each hook, and `../LoriiniSensor` is a complete gadget.
+- Features are `CModule`s registered in `main.cpp` with `Loriini.addModule()` before `Loriini.begin()`: `addSettings()`, `begin()`, `loop()`, plus the web and MQTT hooks. The Eyes web page (`/eyes`) is `CEyesModule::webPages()`; settings for it are registered after `settings.page("eyes")`. `../LoriiniBase/examples/Gadget` shows each hook, and `../LoriiniSensor` is a complete gadget.
 - [include/loriini_config.h](include/loriini_config.h) is read by the base too. `LORIINI_DEVICE_NAME` is also the Home Assistant node id and the setup AP name, and `LORIINI_SETTINGS_NAMESPACE` is where the settings live: changing either loses something for devices in use.
 - [partitions.csv](partitions.csv): two 3MB app slots and a 9.9MB LittleFS partition for eye sets (labelled `spiffs`, which `LittleFS.begin()` looks for). OTA can't change the table.
 

@@ -103,7 +103,7 @@ with the web UI in use; 80MHz; then the pins, clock and results go into this pla
 
 **Known limits:** saving settings and OTA stop flash access, and the drawing with it, for a moment. The usual modules
 don't bring out the display's sync signal, so a tear line in fast movement can't be ruled out: look for it here, as
-milestone 2 promises none. Brightness as a setting is milestone 4.
+milestone 2 promises none.
 
 **Done when** both displays show a moving test image at 30 fps or more while the web UI is in use.
 
@@ -141,11 +141,14 @@ The behavior is worked out in the desktop preview: port `tools/eye-preview/motio
 
 Control from outside, through what the base offers.
 
-- Web dashboard: a pad to steer the gaze, buttons for blink, wink and the expressions.
+The Eyes page (`/eyes`) is there already, with the displays' status and the brightness setting. It uses the base's web
+pages for modules, new in its v1.2.0.
+
+- On the Eyes page: a pad to steer the gaze, buttons for blink, wink and the expressions.
 - JSON API for the same.
 - MQTT commands and Home Assistant entities. The base only announces sensors (`homeassistant/sensor/...`) and only
   takes settings in, so buttons and commands probably need an addition to Loriini Base first.
-- Settings: brightness, how lively the eyes are, blink interval.
+- Settings, on the same page: how lively the eyes are, blink interval.
 
 **Done when** the eyes can be steered from a phone and from Home Assistant.
 

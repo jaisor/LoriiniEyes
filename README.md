@@ -77,8 +77,8 @@ artwork is made up.
 
 With no network configured the device starts an access point, `LoriiniEyes_<chip id>`, password `password123`. Join
 it, open <http://192.168.4.1>, go to ⚙️ → **WiFi** and enter your network. The device then restarts and joins it;
-the serial log shows its address. The web UI, MQTT and factory reset are described in the
-[base's README](https://github.com/jaisor/LoriiniBase#web-ui).
+the serial log shows its address. ⚙️ → **Eyes** has the displays' status and brightness. The rest of the web UI, MQTT
+and factory reset are described in the [base's README](https://github.com/jaisor/LoriiniBase#web-ui).
 
 ## Layout
 
