@@ -5,7 +5,10 @@
 #include <Arduino.h>
 #include <Loriini.h>
 
+#include "EyesModule.h"
+
 void setup() {
+  Loriini.addModule(new CEyesModule());
   Loriini.begin();
 }
 
