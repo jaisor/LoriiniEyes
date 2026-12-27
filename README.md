@@ -7,8 +7,8 @@ It is a gadget of the Loriini family, built on [Loriini Base](https://github.com
 WiFi with a setup access point, the web UI and JSON API, settings, MQTT with Home Assistant discovery, and OTA
 updates. This repository holds only what is specific to the eyes.
 
-> **Status: foundation.** The firmware builds and is the plain base so far: no eyes on the displays yet, and it
-> hasn't been run on hardware. [docs/PLAN.md](docs/PLAN.md) has the milestones and what is still to be decided.
+> **Status: foundation.** The firmware is the base plus a still test image on the left display: no
+> eyes yet, and it hasn't been run on hardware. [docs/PLAN.md](docs/PLAN.md) has the milestones and what is still to be decided.
 
 ## Hardware
 
@@ -23,7 +23,7 @@ microphones.
 
 ### Wiring
 
-A proposal until milestone 1 has tried it. Left and right are the device's own, as on a face: its left eye is on
+As in [include/pins.h](include/pins.h), and a proposal until milestone 1 has tried it. Left and right are the device's own, as on a face: its left eye is on
 the right when you look at it.
 
 | Signal | Left display | Right display |
@@ -42,7 +42,13 @@ the right when you look at it.
 | SD | 6, shared | 6, shared |
 | L/R | GND | 3.3V |
 
-Everything runs on 3.3V. Each display has an SPI bus of its own so both can be sent a frame at the same time.
+**Power.** Check the back of the display modules: the common ones have a voltage regulator (marked U3), and
+[LCD-Eyes](https://github.com/Meuwi/LCD-Eyes) found that those run more reliably with VCC on **5V**. A module without
+one gets 3.3V. The microphones always get 3.3V. The signals are 3.3V either way.
+
+Keep the displays' wires short: 30 frames a second need an SPI clock of 40MHz. Each display has an SPI bus of its own
+so both can be sent a frame at the same time.
+
 GPIO 8 and 9 stay free: they are Loriini Base's I2C bus. Also not to be used on this board: 0, 3, 45, 46 (boot
 strapping), 19, 20 (USB), 26 to 37 (flash and PSRAM), 43, 44 (serial).
 
@@ -64,7 +70,7 @@ back before committing.
 
 ## Eye preview
 
-The eyes can be tried on a computer, without a board: [docs/EYE_SETS.md](docs/EYE_SETS.md) has how, and how the
+The eyes, their movements and expressions can be tried on a computer, without a board: [docs/EYE_SETS.md](docs/EYE_SETS.md) has how, and how the
 artwork is made up.
 
 ## First boot
@@ -79,12 +85,30 @@ the serial log shows its address. The web UI, MQTT and factory reset are describ
 | | |
 |---|---|
 | [src/main.cpp](src/main.cpp) | Registers the gadget's modules with `Loriini`, then starts it |
+| [src/EyesModule.cpp](src/EyesModule.cpp) | The eyes, as a module of the base |
+| [src/EyeDisplay.cpp](src/EyeDisplay.cpp) | One GC9A01 display |
+| [include/pins.h](include/pins.h) | All pins |
 | [include/loriini_config.h](include/loriini_config.h) | Compile-time options, read by the base too |
 | [partitions.csv](partitions.csv) | Flash layout: two 3MB app slots, 9.9MB for eye sets |
-| [eyes/](eyes) | Eye sets: artwork and settings, one folder each |
+| [eyes/](eyes) | Eye sets: artwork and settings, one folder each. Amber Tabby, Azure and a placeholder cat |
 | [tools/eye-preview/](tools/eye-preview) | The desktop preview |
-| [docs/EYE_SETS.md](docs/EYE_SETS.md) | How an eye is made up, and the artwork's layout |
+| [docs/EYE_SETS.md](docs/EYE_SETS.md) | How to draw an eye set |
 | [docs/PLAN.md](docs/PLAN.md) | Plan, milestones and open questions |
+
+## Credits
+
+Loriini Eyes builds on the work of others:
+
+- **[LCD-Eyes](https://github.com/Meuwi/LCD-Eyes)** by MEUWI (MIT): eyes for 3D-printed figures, with an online
+  studio to design them. From it come the expressions as a table that fades from one to the next, the slanted lids,
+  double blinks, the breathing pupil, the smooth following of a target, and the advice on 5V.
+- **[M4_Eyes](https://github.com/adafruit/Adafruit_Learning_System_Guides/tree/main/M4_Eyes)** by Phillip Burgess for
+  Adafruit (MIT), the successor of [Uncanny Eyes](https://github.com/adafruit/Uncanny_Eyes): the timing of the eyes'
+  jumps, the tiny movements between them, and eyes that are slightly crossed. It also rounds the eyeball with a lookup
+  table, as is done here.
+- **[GFX Library for Arduino](https://github.com/moononournation/Arduino_GFX)** (BSD): the GC9A01's start-up commands.
+
+Their licenses are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ## License
 
