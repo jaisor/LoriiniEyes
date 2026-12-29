@@ -120,7 +120,8 @@ export function buildEye(config, images) {
 const upperEdge = new Int16Array(SIZE), lowerEdge = new Int16Array(SIZE);   // This frame's lid edges
 
 // pose: { x, y, upper, lower, pupil }: gaze in pixels, how far each lid is closed and the pupil open, 0..1
-// options: { flat } moves the eyeball without rounding it, for comparison
+// options: { flat } moves the eyeball without rounding it, for comparison; { glare } is the highlight's strength
+// in percent (100 when left out), and { brightness } the whole picture's: settings on the device
 // out: SIZE * SIZE RGB565. Returns how many pixels looked outside the eyeball picture (should be 0).
 export function drawEye(eye, pose, mirrored, out, options = {}) {
   const { config, eyeball, highlight, upper, lower, bulge, open, closed } = eye;
@@ -145,6 +146,8 @@ export function drawEye(eye, pose, mirrored, out, options = {}) {
   const { feather, shadow } = config.lids;
   const hx = highlight ? Math.round(config.highlight.x + gx * config.highlight.follow - highlight.w / 2) : 0;
   const hy = highlight ? Math.round(config.highlight.y + gy * config.highlight.follow - highlight.h / 2) : 0;
+  const glare = Math.floor((options.glare ?? 100) * 256 / 100);
+  const brightness = Math.max(1, Math.floor((options.brightness ?? 100) * 32 / 100));
   let outside = 0;
 
   for (let y = 0; y < SIZE; y++) {
@@ -178,10 +181,10 @@ export function drawEye(eye, pose, mirrored, out, options = {}) {
         }
         if (highlight && y >= hy && y < hy + highlight.h && sx >= hx && sx < hx + highlight.w) {
           const i = (y - hy) * highlight.w + sx - hx;
-          c = blend565(c, highlight.color[i], highlight.alpha[i]);
+          c = blend565(c, highlight.color[i], (highlight.alpha[i] * glare) >> 8);
         }
-        const below = (y16 - eu) >> Q;
-        if (below < shadow) c = blend565(c, 0, (((shadow - Math.max(0, below)) * 18) / shadow) | 0);
+        const below = Math.max(0, (y16 - eu) >> Q);
+        if (below < shadow) c = blend565(c, 0, (((shadow - below) * 18) / shadow) | 0);
       }
 
       // Lids: past the open edge is the open picture; what has slid over the eye comes from the closed one,
@@ -202,7 +205,7 @@ export function drawEye(eye, pose, mirrored, out, options = {}) {
         const a = strip.alpha[row * strip.w + x];
         if (a) c = blend565(c, strip.color[row * strip.w + x], a);
       }
-      out[y * SIZE + sx] = c;
+      out[y * SIZE + sx] = brightness < 32 ? blend565(0, c, brightness) : c;
     }
   }
   return outside;

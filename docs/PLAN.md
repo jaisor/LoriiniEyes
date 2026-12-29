@@ -6,15 +6,15 @@ decisions.
 
 | # | Milestone | Status |
 |---|---|---|
-| 0 | [Foundation](#0-foundation) | Done; not yet run on a board |
-| 1 | [Displays](#1-displays) | |
-| 2 | [Drawing an eye](#2-drawing-an-eye) | Design agreed, tried in the desktop preview |
-| 3 | [Looking, blinking, winking](#3-looking-blinking-winking) | |
-| 4 | [Control](#4-control) | |
-| 5 | [Eye sets on the device](#5-eye-sets-on-the-device) | |
-| 6 | [Eye sets from online](#6-eye-sets-from-online) | |
-| 7 | [Microphones](#7-microphones) | |
-| 8 | [Reacting to sound](#8-reacting-to-sound) | |
+| 0 | [Foundation](#0-foundation) | Done |
+| 1 | [Displays](#1-displays) | Done with the left display; the right one isn't wired yet |
+| 2 | [Drawing an eye](#2-drawing-an-eye) | Done, with the azure set |
+| 3 | [Looking, blinking, winking](#3-looking-blinking-winking) | Done; the hour's run to do |
+| 4 | [Control](#4-control) | Done |
+| 5 | [Eye sets on the device](#5-eye-sets-on-the-device) | Done |
+| 6 | [Eye sets from online](#6-eye-sets-from-online) | Done on the device; the catalog isn't published yet |
+| 7 | [Microphones](#7-microphones) | Written; not tried with microphones, as they aren't wired yet |
+| 8 | [Reacting to sound](#8-reacting-to-sound) | Written; tried with made-up sounds only |
 
 Milestones 1 to 6 build on each other. 7 only needs the foundation, so it can move earlier.
 
@@ -22,12 +22,29 @@ Milestones 1 to 6 build on each other. 7 only needs the foundation, so it can mo
 
 - **Two GC9A01 displays and two INMP441 microphones**, an eye per display.
 - **A gadget on Loriini Base**, as a library pinned to a release. The base isn't copied or edited here.
-- **ESP32-S3 N16R8, base in headless mode**. The displays and microphones take 13 pins,
-  or 9 with one SPI bus and no backlight control; the Waveshare LCD board has 4 free, plus its I2C bus. The images
+- **ESP32-S3 N16R8, base in headless mode**. The displays and microphones take 12 pins,
+  or 9 with one SPI bus; the Waveshare LCD board has 4 free, plus its I2C bus. The images
   need the PSRAM and the 16MB flash.
+- **No backlight control**: the display modules have no backlight pin, so any dimming is done in the picture.
+- **ESP-IDF's `esp_lcd` drives the displays**. It sends in the background while the next strip is drawn; GFX Library
+  for Arduino's SPI buses hold the CPU while they send. That library still draws the text, into a picture in PSRAM.
+- **A task and a core per eye.** One core can't draw both at 30 fps. Each SPI bus has its interrupts on its task's
+  core: across cores, the SPI driver sometimes waited forever.
+- **33 frames a second, and none when nothing moves.** Drawing nonstop left the web server and updates almost no time.
+- **40 MHz for the displays**: enough for that, and less picky about the wires than 80.
 - **Flash layout now rather than later**: two 3MB app slots and 9.9MB for eye sets. OTA can't change it.
-- **Free ElegantOTA**, so the build and CI need no access to a private repository. ElegantOTA Pro, as in Loriini
-  Sensor, is a one-line change plus a deploy key secret.
+- **ElegantOTA Pro**, from our private fork, as in Loriini Sensor. Building needs access to the fork, and CI a deploy
+  key secret; the free ElegantOTA is a one-line change away.
+- **The eyes' settings are on a page of their own**, `/eyes`, which is where later ones go too.
+- **Requests to the eyes**: everything that controls them hands `CDisplays::ask()` a request. What someone asked for goes
+  before a reaction to sound, and that before what the eyes do by themselves.
+- **Eye sets are checked in memory before anything is written**, and one task does all the reading, writing and
+  downloading, one after the other.
+- **The catalog is a JSON file with the sets next to it**, on any HTTPS server. Proposed address:
+  `https://jaisor.github.io/LoriiniEyeSets/catalog.json`, a setting.
+- **A sensitivity slider for each microphone**, which calibrates them against each other and sets how easily the eyes
+  react. There is no third one for both.
+- **Sound is measured, never kept**: no recording, and nothing of it on MQTT.
 - **Layered eyes with sliding lids**, designed in a desktop preview before the firmware: [EYE_SETS.md](EYE_SETS.md).
 
 ## Milestones
@@ -36,19 +53,20 @@ Milestones 1 to 6 build on each other. 7 only needs the foundation, so it can mo
 
 Repository, build, CI, documentation, this plan. The firmware is the plain base: WiFi setup, web UI, MQTT, OTA.
 
-**Left to do:** flash it on the board, join WiFi and open the web UI.
-
 ### 1. Displays
 
 Both displays show something, fast enough to animate.
 
-- Settle the pins, and put them in a header.
-- Bring up both GC9A01s: test pattern, orientation, colors, backlight if there is one.
-- Measure the frame rate. One full 240x240 frame at 16 bits is 921,600 bits: 23ms at 40MHz, 11.5ms at 80MHz.
-  Both displays on one bus take twice that, about 21 fps at 40MHz, which is why the *proposed* wiring gives each its
-  own bus. Sending only the area that changed helps too.
-- Pick the driver from those measurements: GFX Library for Arduino (already there with the base) or ESP-IDF's
-  `esp_lcd`, and whether drawing gets a task of its own.
+- Pins in a header: `include/Pins.h`.
+- Both GC9A01s brought up with a test picture: which display it is, which way is up, red, green and blue, and a dot
+  running around the rim.
+- At boot, the network and the device's address for 2 seconds; in setup mode the access point, its password and the
+  address, for as long as it lasts.
+- Frame rate, both displays with full frames of the test picture: 40 fps, and 35 with about 30 web requests a second. One full 240x240
+  frame at 16 bits is 921,600 bits: 23ms at 40MHz, 11.5ms at 80MHz. Both displays on one bus take twice that, about
+  21 fps at 40MHz, which is why each has its own bus. Sending only the area that changed helps too.
+
+**Left to do:** wire the right display and look at it with the **Test picture** setting on.
 
 **Done when** both displays show a moving test image at 30 fps or more while the web UI is in use.
 
@@ -56,96 +74,78 @@ Both displays show something, fast enough to animate.
 
 One eye set, built into the firmware, drawn properly at any gaze position and any eyelid opening.
 
-- The layers and the artwork are worked out in the desktop preview: [EYE_SETS.md](EYE_SETS.md). Port
-  `tools/eye-preview/eye.js` to C++, and measure it.
-- Settle the packed `.eye` file, and write the converter from a set's folder to it.
-- Draw in strips from PSRAM through a small buffer in internal RAM: two full frames are 230KB, a lot of the
-  internal RAM beside WiFi.
+- `tools/pack_eye.mjs` packs a set's folder into a `.eye` file; `eyes/azure` is built into the firmware.
+- `src/eyes/` has the loader and the renderer, a port of `tools/eye-preview/eye.js`. 40 poses drawn on the board were
+  the same as the preview's, to the pixel.
+- 33 fps, with some seconds at 25 to 32 when single frames take up to 45 ms. With 35 web pages a second, far more than
+  normal use, 30 on average and 21 at worst: azure's eyes fill the
+  display, so there is more to draw than for the cat (30 at worst).
+- The highlight's strength is a setting, for a lens in front of the displays.
 
 **Done when** a set made by the converter shows on both displays, and gaze, lids and pupil move without tearing or
 dropping below 30 fps.
 
 ### 3. Looking, blinking, winking
 
-The Eyes mode comes alive by itself.
+The eyes come alive by themselves.
 
-- Gaze: quick jumps between points with pauses in between, both eyes together, and a little convergence for things
-  close by.
-- Blink: both eyes, at irregular intervals. Wink: one eye.
-- Eyelids that follow the gaze up and down.
-- An interface for everything that comes later: look at a point, blink, wink left or right, go back to idling. A
-  request takes over from the idle behavior, then hands back.
+- As in the desktop preview: quick jumps between points with pauses in between; blinks at irregular intervals, now and
+  then a slow one; the upper lids follow the gaze down; pupils widen and narrow. Now and then a wink, and the eyes
+  converge a little for things close by.
+- `CEyeMotion` takes requests: look at a point, blink, wink left or right, glance, startle, go back to idling.
 
-**Done when** the eyes run for an hour looking natural, with each action also available as a call.
+**Left to do:** let them run for an hour and watch.
 
 ### 4. Control
 
-Control from outside, through what the base offers.
+- Home page: a pad to steer the gaze, buttons for blink and wink. The same as a JSON API, `/api/eyes/...`.
+- MQTT commands and Home Assistant entities: blink, wink, look, eye set, brightness, react to sound. Loriini Base 1.3.0
+  adds what this needed: `<base>/command/<name>` and discovery for more than sensors.
+- Settings: brightness, liveliness, time between blinks, winks.
 
-- Web dashboard: a pad to steer the gaze, buttons for blink and wink.
-- JSON API for the same.
-- MQTT commands and Home Assistant entities. The base only announces sensors (`homeassistant/sensor/...`) and only
-  takes settings in, so buttons and commands probably need an addition to Loriini Base first.
-- Settings: brightness, how lively the eyes are, blink interval.
-
-**Done when** the eyes can be steered from a phone and from Home Assistant.
+**Left to do:** look at the entities in Home Assistant itself; only the MQTT messages were checked.
 
 ### 5. Eye sets on the device
 
-Several sets, switched without a new firmware.
-
-- Store sets in the 9.9MB partition (LittleFS); the built-in one stays as the fallback.
-- Upload, list, select and delete on the web UI; the selected set is a setting.
-- Check a set before using it, and load it without the eyes freezing.
-
-The placeholder set is 481KB uncompressed, so about 21 fit. Compression can wait until that is too few.
-
-**Done when** a set can be uploaded, selected and deleted from the browser, survives a reboot, and a broken file
-leaves the eyes on the previous set.
+- Sets in LittleFS; the built-in one stays as the fallback. Upload, list, select and delete on the Eyes page.
+- Tried on the board: a set survives a restart; one that is cut short, damaged, too large or badly named is refused and
+  the eyes stay as they were. 30 fps while one is saved.
 
 ### 6. Eye sets from online
 
-Browse and download sets from the device's web UI.
+- `tools/make_catalog.mjs` makes the catalog. The device shows it with previews, downloads over HTTPS with the
+  certificate checked, and installs only what has the catalog's size and checksum.
+- Tried with a catalog on a computer in the same network (plain HTTP, in a test build), and HTTPS against public
+  servers: certificates of another host or an unknown authority are refused. An expired one isn't: the TLS library
+  that comes with Arduino leaves dates out.
 
-- A catalog: a JSON index with name, author, license, preview, size and checksum per set, and the set files.
-- Download over HTTPS with the certificate checked, to a temporary file, verified before it is installed.
-- A version in the format, so older firmware can say that a set is too new for it.
-
-The catalog has to be public for devices to read it without credentials, and this repository is private.
-*Proposed*: a separate public repository for eye sets, served by GitHub Pages.
-
-**Done when** a set published to the catalog can be found, previewed and installed on a device without a computer.
+**Left to do:** decide where the catalog lives, and publish it. The sets need an author and a license first.
 
 ### 7. Microphones
 
-Clean stereo sound from the two INMP441s.
+- Capture on one I2S bus at 48 kHz, in a task of its own. Levels, noise and the difference between the two on the Sound
+  page, live, next to a sensitivity slider for each.
+- 40 ms of buffers. No sound was lost with 40 web requests a second; saving an eye set can lose a moment of it.
 
-- Capture on one I2S bus (left and right channels) in a task of its own.
-- Levels, noise floor and the difference between the microphones; a live view on the web UI.
-- Check that WiFi and the displays' SPI don't add audible noise.
-
-**Done when** both channels follow the right microphone, and capture runs next to the animation without dropped
-samples or frames.
+**Left to do:** wire them; check that left is left, how much noise WiFi and the displays add, and calibrate.
 
 ### 8. Reacting to sound
 
-*Assumed purpose of the microphones, please confirm.* The eyes turn towards a sound, and startle at a loud one.
+- A sound counts from 60 dB on, when it's 10 dB over the steady noise, which is learned within about 5 seconds. The eyes
+  glance towards it; from 88 dB they are startled.
+- The side comes from the difference in arrival time, by correlation; from which microphone is louder when that isn't
+  clear; and with neither, the eyes look ahead. Two microphones only tell left from right.
+- With made-up noise and tones fed to the code on the board the side was right to 0.01, also with one microphone set
+  twice as sensitive. A room with echoes will be worse. It takes 6% of a core.
 
-- Direction from the difference in arrival time. At a spacing of 10cm that is at most 0.29ms, 14 samples at 48kHz,
-  so the spacing in the enclosure matters. Two microphones only tell left from right, not up from down or front
-  from back.
-- Reactions through milestone 3's interface: glance, stare, widen, blink.
-- Sensitivity as a setting, and off.
-
-**Done when** the eyes turn to the correct side for a clap or voice in a normal room, and stay calm in steady noise.
+**Left to do:** try it with claps and voices in a room, and adjust the thresholds in `src/sound/SoundAnalysis.h`.
 
 ## Open questions
 
 | Question | Needed for |
 |---|---|
-| Do the display modules have a backlight pin? | 1 |
 | Do the sliding lids suit the real artwork, or does it need poses in between? The placeholder looks right. | 2 |
-| Where will the eye set catalog live? Who can add to it? | 6 |
-| What are the microphones for, beyond looking towards a sound? | 7, 8 |
-| "Eyes mode" suggests more modes. Which? That decides when a mode setting is needed. | 4 |
+| Where will the eye set catalog live, and under which license are the sets? *Proposed*: a public repository, LoriiniEyeSets, on GitHub Pages. | 6 |
+| Is looking towards a sound and being startled what the microphones are for, or more? | 8 |
+| "Eyes mode" suggests more modes. Which? | later |
 | USB power only, or a battery? An enclosure? | 8 |

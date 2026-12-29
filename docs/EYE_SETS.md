@@ -1,8 +1,7 @@
 # Eye sets
 
-How an eye is made up, how its artwork is laid out, and how it will be bundled for the device. The design is
-agreed and works in the desktop preview. Nothing of it runs on the device yet, so sizes and rules can still change
-in milestone 2, once it is measured there and tried with real artwork.
+How an eye is made up, how its artwork is laid out, and how it is packed for the device. The device and the desktop
+preview draw the same picture. Real artwork hasn't been tried yet, so sizes and rules can still change.
 
 ## Try it
 
@@ -13,8 +12,8 @@ python -m http.server 8321 --bind 127.0.0.1
 in the repository, then open <http://localhost:8321/tools/eye-preview/>. `?set=<name>` shows another folder of
 `eyes/`, and **Open a set's folder** loads one from anywhere.
 
-[tools/eye-preview/eye.js](../tools/eye-preview/eye.js) draws like the firmware is meant to: 16-bit color, integer
-math, lookup tables. What it can't tell is how fast that is on an ESP32-S3.
+[tools/eye-preview/eye.js](../tools/eye-preview/eye.js) draws like the firmware does: 16-bit color, integer math,
+lookup tables. [src/eyes/EyeRenderer.cpp](../src/eyes/EyeRenderer.cpp) is the same in C++, pixel for pixel.
 
 ## Layers
 
@@ -23,7 +22,8 @@ Back to front:
 1. **Eyeball** - a picture larger than the display, which moves with the gaze. A lookup table rounds it, so the iris
    narrows towards the sides as on a sphere.
 2. **Pupil** - drawn by the code on the eyeball, from a slit to a circle.
-3. **Highlight** - follows the gaze only a little, and is on the same side in both eyes.
+3. **Highlight** - follows the gaze only a little, and is on the same side in both eyes. How strong it is, down to
+   none, is a setting on the device (**Glare on the eyes**), as a lens in front of the displays has its own glare.
 4. **Lids** - one picture with the eye open and one with it closed. The edge slides between the two, and the closed
    picture's skin moves with it. Any opening is possible, not only the drawn ones.
 5. **Lashes** - straight strips, bent along the moving edges.
@@ -59,15 +59,50 @@ placeholder drawn by [tools/make_cat_eye.py](../tools/make_cat_eye.py).
 
 The preview says so when the eyeball picture is too small for the gaze range.
 
+## The .eye file
+
+```bash
+node tools/pack_eye.mjs eyes/azure
+```
+
+checks a set's folder and packs it into one file, `eyes/azure.eye` here: settings, pictures as RGB565 with separate
+alpha, the lid edges as a table, and a checksum. The layout is at the top of
+[src/eyes/EyeSet.h](../src/eyes/EyeSet.h). This one comes to 509KB, so about 20 such sets fit on the device.
+
+`eyes/azure.eye` is built into the firmware and is in the repository, so building doesn't need Node.js: pack it again
+after changing the art or `eye.json`. To build in another set, change its name in `board_build.embed_files`
+(platformio.ini) and at the end of [src/eyes/EyeSet.h](../src/eyes/EyeSet.h).
+
 ## On the device
 
-*Proposed*, for milestones 2 and 5:
-
-- A converter packs the folder into one `.eye` file: version, settings, pictures as RGB565 with separate alpha, lid
-  edges as a table, checksum. One file is one download, so there are no half-installed sets.
-- It is loaded from LittleFS into PSRAM when selected. The built-in set is the same kind of file inside the
-  firmware, so there is one loader.
-- The placeholder comes to 481KB uncompressed, so about 21 such sets fit.
-- When and where to look, and when to blink, stays in the firmware. A set only sets limits, and never contains code.
+- Sets are files in LittleFS, `/sets/<id>.eye`, and the built-in one is in the firmware. The id is the file's name:
+  `a-z`, `0-9`, `-` and `_`, up to 31 characters.
+- A file is checked whole in PSRAM before it is saved or shown. The set that shows stays until the next one is ready,
+  and when there is something wrong with that, the Eyes page says what.
+- Saving one takes a few seconds, in which the eyes can stutter a little: writing to flash holds up everything else.
 - Drawing goes strip by strip into internal RAM, one strip being sent while the next is drawn, without full
-  framebuffers.
+  framebuffers. Each eye has a task on a core of its own.
+- 33 frames a second. When nothing moves, nothing is drawn, and otherwise only the rows that can change are sent.
+- When and where to look, and when to blink, is in the firmware
+  ([src/eyes/EyeMotion.cpp](../src/eyes/EyeMotion.cpp)). A set only sets limits, and never contains code.
+
+## The catalog
+
+**Get more eye sets** on the Eyes page reads `catalog.json` from the **Catalog address** setting. Files are next to it,
+so any static web server with HTTPS does. The device checks the server's certificate, but not whether it has
+expired: the TLS library that comes with Arduino leaves dates out.
+
+```bash
+node tools/make_catalog.mjs <folder to publish> eyes/azure eyes/cat
+```
+
+writes it, with a `.eye` file and a preview for each set. A set needs an `author` and a `license` in its `eye.json` for
+that, as publishing gives it to everyone.
+
+```json
+{ "version": 1, "sets": [ { "id": "azure", "name": "Azure", "author": "...", "license": "...", "format": 1,
+  "size": 509248, "sha256": "...", "file": "azure.eye", "preview": "azure.png" } ] }
+```
+
+`format` is the version of the `.eye` file: a device that doesn't know it says that the set needs a newer firmware. A
+download is only installed when its size and checksum are the catalog's and the file is a valid set.

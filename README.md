@@ -7,8 +7,9 @@ It is a gadget of the Loriini family, built on [Loriini Base](https://github.com
 WiFi with a setup access point, the web UI and JSON API, settings, MQTT with Home Assistant discovery, and OTA
 updates. This repository holds only what is specific to the eyes.
 
-> **Status: foundation.** The firmware builds and is the plain base so far: no eyes on the displays yet, and it
-> hasn't been run on hardware. [docs/PLAN.md](docs/PLAN.md) has the milestones and what is still to be decided.
+> **Status:** everything planned is in: the eyes look around, blink and wink, can be steered from the web page and
+> Home Assistant, come in sets that can be uploaded or downloaded, and turn towards sounds. Not tried on hardware yet:
+> the right display and the microphones. [docs/PLAN.md](docs/PLAN.md) has what was decided and what is left.
 
 ## Hardware
 
@@ -23,8 +24,8 @@ microphones.
 
 ### Wiring
 
-A proposal until milestone 1 has tried it. Left and right are the device's own, as on a face: its left eye is on
-the right when you look at it.
+The pins are set in [include/Pins.h](include/Pins.h). Left and right are the device's own, as on a face: its left
+eye is on the right when you look at it.
 
 ![Wiring diagram: both microphones and both displays connected to the ESP32-S3 board](docs/wiring.svg)
 
@@ -37,7 +38,6 @@ The board is drawn with the ESP32-S3-DevKitC-1's pin order; on another board, go
 | CS | 10 | 16 |
 | DC | 13 | 15 |
 | RST | 14, shared | 14, shared |
-| BL, if the module has it | 21, shared | 21, shared |
 
 | Signal | Left microphone | Right microphone |
 |---|---|---|
@@ -46,9 +46,10 @@ The board is drawn with the ESP32-S3-DevKitC-1's pin order; on another board, go
 | SD | 6, shared | 6, shared |
 | L/R | GND | 3.3V |
 
-Everything runs on 3.3V. Each display has an SPI bus of its own so both can be sent a frame at the same time.
-GPIO 8 and 9 stay free: they are Loriini Base's I2C bus. Also not to be used on this board: 0, 3, 45, 46 (boot
-strapping), 19, 20 (USB), 26 to 37 (flash and PSRAM), 43, 44 (serial).
+Everything runs on 3.3V. The displays have no backlight pin: the backlight is on whenever they have power. Each
+display has an SPI bus of its own so both can be sent a frame at the same time. GPIO 8 and 9 stay free: they are
+Loriini Base's I2C bus. Also not to be used on this board: 0, 3, 45, 46 (boot strapping), 19, 20 (USB), 26 to 37
+(flash and PSRAM), 43, 44 (serial).
 
 ## Build and flash
 
@@ -71,22 +72,84 @@ back before committing.
 The eyes can be tried on a computer, without a board: [docs/EYE_SETS.md](docs/EYE_SETS.md) has how, and how the
 artwork is made up.
 
+## Using it
+
+Left and right are always the device's own, as on a face: its left eye is on your right.
+
+- **Home page** - point at the drawn eyes to steer the real ones, and buttons to blink and wink. After a few seconds
+  the eyes go back to looking around.
+- **⚙️ → Eyes** (`/eyes`) - the eye sets: pick one, upload a `.eye` file, delete one, or get more from an online
+  catalog ([docs/EYE_SETS.md](docs/EYE_SETS.md)). The settings below them:
+
+  | | |
+  |---|---|
+  | **Glare on the eyes** | The white reflection. Turn it off when there is a lens in front of the displays. |
+  | **Brightness** | Of the picture: the displays have no backlight control |
+  | **Liveliness**, **Time between blinks**, **Wink now and then** | What the eyes do by themselves |
+  | **Test picture** | To check the wiring: which display it is, which way is up, and the colors |
+  | **Catalog address** | Where to get more eye sets |
+
+- **⚙️ → Sound** (`/sound`) - what the microphones hear, and a **sensitivity slider for each**. To calibrate them, play
+  something steady straight in front of the eyes and move the sliders until the difference shown is about 0. Then turn
+  both up to react to quieter sounds, or both down for only louder ones. **React to sound** turns reactions off. Sound
+  is only measured on the device, never recorded or sent anywhere.
+
+Changes work right away, without a restart.
+
+### API
+
+Parameters go in the address or as a form. An error answers 400 with the reason.
+
+| | |
+|---|---|
+| `POST /api/eyes/look?x=&y=` | Look at a point, -1 to 1 as the viewer sees it: +x right, +y down. `ms`: for how long (5000; 0 is until told otherwise). `near`: 0 to 1, how close it is. |
+| `POST /api/eyes/idle` | Look around again |
+| `POST /api/eyes/blink`, `.../wink?eye=left`, `.../startle` | `blink?slow=1` for a slow one |
+| `GET /api/eyes/sets` | The eye sets, which one shows, and how the last change went |
+| `POST /api/eyes/sets?id=<name>` | Add a set: the `.eye` file is the body, as `application/octet-stream` |
+| `POST /api/eyes/sets/select?id=`, `.../delete?id=` | |
+| `POST /api/eyes/catalog`, `GET /api/eyes/catalog` | Fetch the online catalog, then read it |
+| `POST /api/eyes/catalog/install?id=` | Download a set from it |
+| `GET /api/sound` | Levels in dB, and the last sound with its side: -1 the device's right, 1 its left |
+
+### MQTT and Home Assistant
+
+With an MQTT server set (⚙️ → MQTT), Home Assistant finds buttons to blink and wink, **Look**, **Eye set**,
+**Brightness** and **React to sound**. Under `loriini_eyes/<device id>/`:
+
+| Topic | |
+|---|---|
+| `eyes` | State: `look`, `eye_set`, `brightness`, `react_to_sound` |
+| `command/blink` | `slow` for a slow one |
+| `command/wink` | `left` or `right` |
+| `command/look` | `Around`, `Ahead`, `Left`, `Right`, `Up`, `Down`, or `{"x": 0.5, "y": 0, "ms": 3000}` |
+| `config` | Any setting, e.g. `{"eyeBright": 60, "eyeSet": "built-in"}` |
+
 ## First boot
 
 With no network configured the device starts an access point, `LoriiniEyes_<chip id>`, password `password123`. Join
-it, open <http://192.168.4.1>, go to ⚙️ → **WiFi** and enter your network. The device then restarts and joins it;
-the serial log shows its address. The web UI, MQTT and factory reset are described in the
-[base's README](https://github.com/jaisor/LoriiniBase#web-ui).
+it, open <http://192.168.4.1>, go to ⚙️ → **WiFi** and enter your network. The displays show the same: the access
+point's name, its password and the address. The device then restarts and joins it; the displays show the network
+and the device's address for 2 seconds, and the serial log has them too. The web UI, MQTT and factory reset are
+described in the [base's README](https://github.com/jaisor/LoriiniBase#web-ui).
 
 ## Layout
 
 | | |
 |---|---|
 | [src/main.cpp](src/main.cpp) | Registers the gadget's modules with `Loriini`, then starts it |
+| [src/displays/](src/displays) | The displays: driver, drawing tasks, WiFi and test pictures |
+| [src/eyes/](src/eyes) | The eyes: loading a set, drawing it, how they move |
+| [src/sets/](src/sets) | Eye sets in the file system and from the online catalog |
+| [src/sound/](src/sound) | The microphones, and where a sound comes from |
+| [src/control/](src/control) | The home and Eyes pages, `/api/eyes`, MQTT, and reactions to sound |
+| [include/Pins.h](include/Pins.h) | Which pin goes where |
 | [include/loriini_config.h](include/loriini_config.h) | Compile-time options, read by the base too |
 | [partitions.csv](partitions.csv) | Flash layout: two 3MB app slots, 9.9MB for eye sets |
 | [eyes/](eyes) | Eye sets: artwork and settings, one folder each |
 | [tools/eye-preview/](tools/eye-preview) | The desktop preview |
+| [tools/pack_eye.mjs](tools/pack_eye.mjs) | Packs an eye set for the device |
+| [tools/make_catalog.mjs](tools/make_catalog.mjs) | Makes an online catalog of eye sets |
 | [docs/EYE_SETS.md](docs/EYE_SETS.md) | How an eye is made up, and the artwork's layout |
 | [docs/PLAN.md](docs/PLAN.md) | Plan, milestones and open questions |
 

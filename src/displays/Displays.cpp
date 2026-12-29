@@ -1,0 +1,326 @@
+#include "Displays.h"
+
+#include <Arduino_GFX_Library.h>
+#include <Update.h>
+#include <esp_heap_caps.h>
+#include "Pictures.h"
+#include "Pins.h"
+
+// 23ms for a frame. The displays also take 80 MHz, which needs short, clean wires.
+#define DISPLAY_CLOCK_HZ (40 * 1000 * 1000)
+
+// Quarter turns clockwise, for a display that is built in turned
+#define LEFT_ROTATION  0
+#define RIGHT_ROTATION 0
+
+#define NETWORK_SHOWN_MS 2000
+
+// A task for each eye, on a core each. Above the loop and the web server's task (AsyncTCP, 10), which would
+// hold up frames while serving pages, and below WiFi and TCP/IP (18 and up). They leave the others the time
+// they wait for the displays.
+#define LEFT_CORE 1        // This one leads
+#define RIGHT_CORE 0
+#define TASK_PRIORITY 12
+#define TASK_STACK 6144
+
+#define FRAME_MS 30             // 33 a second: drawing nonstop, the web server and updates hardly get any time
+#define FULL_FRAME_EVERY 100   // Frames of the eyes: the others are only the rows that move
+
+#define DOT_RADIUS 9
+#define DOT_ORBIT 104      // From the center, on the rim the test picture leaves free
+#define DOT_TURN_MS 3000   // Once around
+
+#define PICTURE_BYTES (DISPLAY_SIZE * DISPLAY_SIZE * sizeof(uint16_t))
+#define STRIP_BYTES   (DISPLAY_SIZE * DISPLAY_STRIP_ROWS * sizeof(uint16_t))
+
+void CDisplays::addSettings(CSettings &settings) {
+  settings.page("eyes");   // CControl::webPages()
+  settings.group("Look");
+  settings.addInt("eyeGlare", "Glare on the eyes", &eyeGlare, 0, 100, 100,
+    "The light's reflection. Turn it down or off when there is a lens in front of the displays, which has its own.")
+    .slider("%");
+  settings.addInt("eyeBright", "Brightness", &eyeBrightness, 5, 100, 100).slider("%");
+  settings.group("Behavior");
+  settings.addInt("eyeLively", "Liveliness", &habits.liveliness, 0, 100, 50, "How often they look somewhere else").slider("%");
+  settings.addInt("eyeBlinkSec", "Time between blinks", &habits.blinkSec, 2, 30, 6, "On average").slider(" seconds");
+  settings.addBool("eyeWinks", "Wink now and then", &habits.winks, true);
+  settings.group("Displays");
+  settings.addBool("testPicture", "Test picture", &testPicture, false,
+    "Instead of the eyes: which display it is, which way is up, and the colors");
+}
+
+void CDisplays::begin(CDevice &device) {
+  this->device = &device;
+  if (!allocate()) {
+    Log.errorln("Displays: not enough memory");
+    return;
+  }
+
+  CGc9a01::reset(PIN_DISPLAY_RST);
+  const bool ok =
+    beginDisplay(left, SPI2_HOST, { PIN_LEFT_SCK, PIN_LEFT_MOSI, PIN_LEFT_CS, PIN_LEFT_DC }, LEFT_CORE, LEFT_ROTATION, "LEFT") &&
+    beginDisplay(right, SPI3_HOST, { PIN_RIGHT_SCK, PIN_RIGHT_MOSI, PIN_RIGHT_CS, PIN_RIGHT_DC }, RIGHT_CORE, RIGHT_ROTATION, "RIGHT");
+  if (!ok) return;
+
+  started = xTaskCreatePinnedToCore([](void *self) { ((CDisplays*)self)->runRight(); }, "display_right", TASK_STACK,
+      this, TASK_PRIORITY, &rightTask, RIGHT_CORE) == pdPASS
+    && xTaskCreatePinnedToCore([](void *self) { ((CDisplays*)self)->run(); }, "displays", TASK_STACK,
+      this, TASK_PRIORITY, &leftTask, LEFT_CORE) == pdPASS;
+  if (started) {
+    Log.infoln("Displays: two at %i MHz", DISPLAY_CLOCK_HZ / 1000000);
+  } else {
+    Log.errorln("Displays: starting the task failed");
+  }
+}
+
+bool CDisplays::allocate() {
+  asked = xQueueCreate(8, sizeof(eye_request_t));
+  if (!asked) return false;
+  canvas = new Arduino_Canvas(DISPLAY_SIZE, DISPLAY_SIZE, nullptr);
+  if (!canvas->begin(GFX_SKIP_OUTPUT_BEGIN)) return false;
+  overlayPicture = (uint16_t*)heap_caps_malloc(PICTURE_BYTES, MALLOC_CAP_SPIRAM);
+  if (!overlayPicture) return false;
+  for (eye_t *eye : { &left, &right }) {
+    eye->picture = (uint16_t*)heap_caps_malloc(PICTURE_BYTES, MALLOC_CAP_SPIRAM);
+    if (!eye->picture) return false;
+    for (uint16_t *&strip : eye->strips) {
+      strip = (uint16_t*)heap_caps_malloc(STRIP_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+      if (!strip) return false;
+    }
+  }
+  return true;
+}
+
+bool CDisplays::beginDisplay(eye_t &eye, spi_host_device_t host, const display_pins_t &pins, uint8_t core,
+    uint8_t rotation, const char *name) {
+  PICTURE_drawTest(*canvas, name);
+  keepCanvas(eye.picture);
+  return eye.display.begin(host, pins, DISPLAY_CLOCK_HZ, core, rotation);
+}
+
+void CDisplays::keepCanvas(uint16_t *picture) {
+  const uint16_t *drawn = canvas->getFramebuffer();
+  for (uint32_t i = 0; i < DISPLAY_SIZE * DISPLAY_SIZE; i++) {
+    picture[i] = DISPLAY_COLOR(drawn[i]);
+  }
+}
+
+// The WiFi manager sets the network details and the state in this same loop, so they are read here and
+// passed on as a copy
+void CDisplays::loop() {
+  if (!started) return;
+  const DeviceState state = device->getState();
+  if (state == seenState) return;
+  const bool wasSetup = seenState == DeviceState::WIFI_AP_CREATED;
+  seenState = state;
+
+  if (state == DeviceState::WIFI_AP_CREATED) {
+    request(Overlay::SETUP);
+  } else if (state == DeviceState::WIFI_CONNECTED && !networkShown) {
+    networkShown = true;   // Not again after a reconnect
+    request(Overlay::NETWORK);
+  } else if (wasSetup) {
+    request(Overlay::NONE);
+  }
+}
+
+void CDisplays::request(Overlay overlay) {
+  std::lock_guard<std::mutex> lock(requestLock);
+  requested = overlay;
+  requestedNetwork = device->getNetworkInfo();
+  requestCount++;
+  Log.infoln("Displays: showing %s", overlay == Overlay::SETUP ? "how to connect"
+    : overlay == Overlay::NETWORK ? "the network" : "the picture");
+}
+
+bool CDisplays::ask(const eye_request_t &request) {
+  return started && xQueueSend(asked, &request, 0) == pdTRUE;
+}
+
+void CDisplays::showSet(CEyeSet *set) {
+  noSet = !set;
+  delete nextSet.exchange(started ? set : nullptr);   // One that the task didn't get to
+  if (!started) delete set;
+}
+
+// Between frames, when the right eye's task is waiting too
+void CDisplays::takeSet() {
+  CEyeSet *next = nextSet.exchange(nullptr);
+  if (!next) return;
+  if (!left.renderer.begin(*next) || !right.renderer.begin(*next)) {   // Only the first can fail
+    Log.errorln("Displays: not enough memory for the eyes");
+    delete next;
+    noSet = true;
+    return;
+  }
+  delete eyeSet;
+  eyeSet = next;
+  motion.setLimits(eyeSet->info());
+  shown = 0xFF;   // All of it is new
+}
+
+void CDisplays::run() {
+  Overlay overlay = Overlay::NONE;
+  uint32_t seenRequest = 0;
+  uint32_t tsOverlay = 0;
+  bool displaysOn = false;
+
+  uint32_t tsMeasure = millis();
+  uint16_t frames = 0;
+  uint16_t slowest = 0;
+
+  motion.begin(millis());
+
+  TickType_t tick = xTaskGetTickCount();
+  for (;;) {
+    // To the next frame's time, or, when this one took longer, on from here
+    if (!xTaskDelayUntil(&tick, pdMS_TO_TICKS(FRAME_MS))) tick = xTaskGetTickCount();
+    if (Update.isRunning()) continue;   // A firmware update gets all the time there is; the picture stays
+
+    if (requestCount != seenRequest) {
+      network_info_t network;
+      {
+        std::lock_guard<std::mutex> lock(requestLock);
+        seenRequest = requestCount;
+        overlay = requested;
+        network = requestedNetwork;
+      }
+      if (overlay != Overlay::NONE) {
+        PICTURE_drawNetwork(*canvas, network, overlay == Overlay::SETUP);
+        keepCanvas(overlayPicture);
+      }
+      tsOverlay = millis();
+    }
+    if (overlay == Overlay::NETWORK && millis() - tsOverlay >= NETWORK_SHOWN_MS) {
+      overlay = Overlay::NONE;
+    }
+
+    takeSet();
+    // The displays stay off until there is something to show
+    if (overlay == Overlay::NONE && !eyeSet && !noSet && !testPicture) continue;
+
+    const uint32_t start = millis();
+    if (!drawFrame(overlay != Overlay::NONE, start)) {
+      vTaskDelay(pdMS_TO_TICKS(100));   // Don't take all of the core's time failing
+      continue;
+    }
+    if (!displaysOn) {   // Only now: until something is drawn, the displays' memory is noise
+      displaysOn = true;
+      left.display.displayOn();
+      right.display.displayOn();
+    }
+
+    const uint32_t now = millis();
+    frames++;
+    slowest = max<uint32_t>(slowest, now - start);
+    if (now - tsMeasure >= 1000) {
+      fps10 = frames * 10000UL / (now - tsMeasure);
+      slowestMs = slowest;
+      tsMeasure = now;
+      frames = 0;
+      slowest = 0;
+    }
+  }
+}
+
+bool CDisplays::drawFrame(bool overlay, uint32_t now) {
+  frame.now = now;
+  frame.overlay = overlay;
+  frame.eyes = eyeSet && !testPicture && !overlay;
+  eye_request_t request;
+  while (xQueueReceive(asked, &request, 0)) motion.request(request, now);
+  if (frame.eyes) {
+    motion.update(habits, now);
+    steered = motion.isSteered();
+    const uint8_t brightness = eyeBrightness, glare = eyeGlare;
+    if (shown == 1 && motion.pose(true) == leftPose && motion.pose(false) == rightPose && glare == frame.glare
+      && brightness == frame.brightness) return true;   // Nothing moved: the displays keep their picture
+    leftPose = motion.pose(true);
+    rightPose = motion.pose(false);
+    if (brightness != frame.brightness) shown = 0xFF;   // Also of the rows that don't move
+    frame.glare = glare;
+    frame.brightness = brightness;
+  }
+  // Everything when something else was showing, and now and then, in case a glitch on the wires left a mark
+  const uint8_t shows = overlay ? 0 : frame.eyes ? 1 : 2;
+  frame.full = !frame.eyes || shows != shown || ++partial >= FULL_FRAME_EVERY;
+  if (frame.full) partial = 0;
+  shown = shows;
+
+  // The right eye's task draws the same frame at the same time; neither starts the next one alone
+  xTaskNotifyGive(rightTask);
+  const bool leftSent = drawEye(left, leftPose);
+  ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+  return leftSent && rightSent;
+}
+
+void CDisplays::runRight() {
+  for (;;) {
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    rightSent = drawEye(right, rightPose);
+    xTaskNotifyGive(leftTask);
+  }
+}
+
+// Strip by strip: one is sent while the next is filled
+bool CDisplays::drawEye(eye_t &eye, const eye_pose_t &pose) {
+  int16_t first = 0, end = DISPLAY_SIZE;
+  if (frame.eyes) {
+    eye.renderer.setPose(pose);
+    eye.renderer.setGlare(frame.glare);
+    eye.renderer.setBrightness(frame.brightness);
+    if (!frame.full) {
+      first = eye.renderer.getFirstRow();
+      end = eye.renderer.getEndRow();
+    }
+  }
+  uint8_t buffer = 0;
+  for (int16_t y = first; y < end; y += DISPLAY_STRIP_ROWS, buffer ^= 1) {
+    const int16_t rows = min<int16_t>(DISPLAY_STRIP_ROWS, end - y);
+    uint16_t *strip = eye.strips[buffer];
+    if (frame.eyes) {
+      eye.renderer.drawRows(y, rows, strip);
+    } else {
+      memcpy(strip, (frame.overlay ? overlayPicture : eye.picture) + y * DISPLAY_SIZE, rows * DISPLAY_SIZE * sizeof(uint16_t));
+      if (!frame.overlay) drawDot(strip, y, rows, frame.now);
+    }
+    if (!eye.display.sendStrip(y, rows, strip)) return false;
+  }
+  return true;
+}
+
+// The test picture's moving part, on a strip that starts at row y
+void CDisplays::drawDot(uint16_t *strip, int16_t y, int16_t rows, uint32_t now) {
+  const float angle = (now % DOT_TURN_MS) * (float)TWO_PI / DOT_TURN_MS;
+  const int16_t dotX = DISPLAY_SIZE / 2 + lroundf(DOT_ORBIT * sinf(angle));
+  const int16_t dotY = DISPLAY_SIZE / 2 - lroundf(DOT_ORBIT * cosf(angle));
+  for (int16_t row = max<int16_t>(y, dotY - DOT_RADIUS); row <= min<int16_t>(y + rows - 1, dotY + DOT_RADIUS); row++) {
+    const int16_t dy = row - dotY;
+    const int16_t half = sqrtf(DOT_RADIUS * DOT_RADIUS - dy * dy);
+    std::fill_n(strip + (row - y) * DISPLAY_SIZE + dotX - half, 2 * half + 1, DISPLAY_COLOR(0xFFE0));
+  }
+}
+
+#ifdef LORIINI_WIFI
+// These run on the web server's task, and only read
+void CDisplays::printStatusHtml(Print &out) {
+  if (!started) {
+    out.print("<fieldset><legend><strong>&#x1F440; Displays</strong></legend><label>Not running, see the log</label></fieldset>");
+    return;
+  }
+  const uint16_t fps = fps10;
+  out.printf(R"=====(
+      <fieldset>
+        <legend><strong>&#x1F440; Displays</strong></legend>
+        <label>Frames <kbd>%u.%u</kbd> per second, slowest <kbd>%u ms</kbd></label>
+      </fieldset>
+)=====", fps / 10, fps % 10, (unsigned)slowestMs);
+}
+
+void CDisplays::statusJson(JsonObject json) {
+  JsonObject displays = json["displays"].to<JsonObject>();
+  displays["running"] = started;
+  displays["fps"] = fps10 / 10.0;
+  displays["slowest_ms"] = slowestMs.load();
+}
+#endif

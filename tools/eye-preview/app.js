@@ -3,7 +3,7 @@ import { SIZE, buildEye, drawEye } from "./eye.js";
 
 const FRAME_MS = 1000 / 30;
 const $ = (id) => document.getElementById(id);
-const sliders = ["x", "y", "upper", "lower", "pupil"];
+const sliders = ["x", "y", "upper", "lower", "pupil", "glare"];
 const canvases = [$("viewerLeft"), $("viewerRight")].map((c) => {
   const ctx = c.getContext("2d");
   return { ctx, image: ctx.createImageData(SIZE, SIZE) };
@@ -134,7 +134,7 @@ function draw() {
     let upper = rest + (1 - rest) * closing;
     let lower = v.lower / 100 + (1 - v.lower / 100) * closing;
     if ($("steps").checked) [upper, lower] = [upper, lower].map((a) => Math.round(a * 4) / 4);
-    outside += drawEye(eye, { x: v.x, y: v.y, upper, lower, pupil: v.pupil / 100 }, i === 1, frame, { flat: $("flat").checked });
+    outside += drawEye(eye, { x: v.x, y: v.y, upper, lower, pupil: v.pupil / 100 }, i === 1, frame, { flat: $("flat").checked, glare: v.glare });
     show(canvases[i]);
   }
   const space = 0x9e0000;
