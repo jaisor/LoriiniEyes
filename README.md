@@ -26,6 +26,10 @@ microphones.
 A proposal until milestone 1 has tried it. Left and right are the device's own, as on a face: its left eye is on
 the right when you look at it.
 
+![Wiring diagram: both microphones and both displays connected to the ESP32-S3 board](docs/wiring.svg)
+
+The board is drawn with the ESP32-S3-DevKitC-1's pin order; on another board, go by the GPIO numbers.
+
 | Signal | Left display | Right display |
 |---|---|---|
 | SCK (often marked SCL) | 12 | 18 |

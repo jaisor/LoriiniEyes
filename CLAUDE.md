@@ -30,7 +30,7 @@ pio device monitor           # native USB CDC
 ## Conventions and gotchas
 
 - **Left and right are the device's own**, as on a face, in code, settings, API and docs. Its left eye is on the viewer's right.
-- Pins are in the README's wiring table (a proposal until milestone 1 has tried it). GPIO 8 / 9 are the base's I2C bus; 26-37 are the flash and octal PSRAM; 0, 3, 45, 46 are strapping pins; 19 / 20 are USB. When the code gets a pin header, that becomes the reference and the README follows it.
+- Pins are in the README's wiring table (a proposal until milestone 1 has tried it). GPIO 8 / 9 are the base's I2C bus; 26-37 are the flash and octal PSRAM; 0, 3, 45, 46 are strapping pins; 19 / 20 are USB. When the code gets a pin header, that becomes the reference and the README follows it. `docs/wiring.svg` draws the same pins: change it with the table.
 - Web handlers run on the AsyncTCP task and MQTT hooks in the MQTT task (core 0), not in `loop()`. Don't drive the displays or change animation state from them directly: hand a request to the task that draws.
 - `Loriini.loop()` ends with a 5ms delay and shares its time with WiFi and web work, so nothing timing-critical can depend on it.
 - Settings go through the base's registry in `addSettings()`, never persisted by hand. Keys are JSON and NVS names (first 15 characters unique) and must stay stable.
