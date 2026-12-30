@@ -130,7 +130,7 @@ Microphone frame:
 - **Halves:** supports inside the sockets and pin pockets, removed completely from the seat and the groove.
 - **Eye:** lens in with the dome first, display with its pins at the bottom, then the clip with its gap over the pins and its pads towards the display. Squeeze the clip with pliers in its two holes and let go in the groove.
 - **Microphone:** solder the wires from the chip side, trim the solder on the flat side to under 1 mm, and slide the board in from the parting face with the chip facing inwards.
-- **Alignment pins** between halves, if used: 0.2 mm smaller than the hole across the flats. With no gap they were too tight.
+- **Alignment pins** between halves, if used: 0.1 mm smaller than the hole across the flats, both measured on the model. In print, no gap was too tight, 0.2 mm too loose and 0.1 mm right.
 
 **Wiring** is in the [README](../README.md#wiring). Left and right are the figure's own there too.
 
@@ -138,8 +138,8 @@ The firmware expects the display pins at the bottom. If a design needs them else
 
 ## 8. What has been proven
 
-- **Printed and confirmed in the first figure, a cat that is not in this repository:** lens, left display and spring clip fit.
-- **Checked on the model only, not yet confirmed in print:** the right eye, the microphone slots, the microphone stop on the other half, the board posts and the 0.2 mm pin gap.
+- **Printed and confirmed in the first figure, a cat that is not in this repository:** lens, left display, spring clip and the alignment pins with a 0.1 mm gap fit.
+- **Checked on the model only, not yet confirmed in print:** the right eye, the microphone slots, the microphone stop on the other half and the board posts.
 - **The example head** passes the check but has not been printed.
 
 Do not tell the user that something fits in print unless they have confirmed it. When a print shows a problem, correct `build_compat_parts.py`, rebuild the STEP files and update this list.
