@@ -1,7 +1,7 @@
 # Eye sets
 
 How an eye is made up, how its artwork is laid out, and how it is packed for the device. The device and the desktop
-preview draw the same picture. Real artwork hasn't been tried yet, so sizes and rules can still change.
+preview draw the same picture.
 
 ## Try it
 
@@ -62,14 +62,14 @@ The preview says so when the eyeball picture is too small for the gaze range.
 ## The .eye file
 
 ```bash
-node tools/pack_eye.mjs eyes/azure
+node tools/pack_eye.mjs eyes/peridot
 ```
 
-checks a set's folder and packs it into one file, `eyes/azure.eye` here: settings, pictures as RGB565 with separate
+checks a set's folder and packs it into one file, `eyes/peridot.eye` here: settings, pictures as RGB565 with separate
 alpha, the lid edges as a table, and a checksum. The layout is at the top of
-[src/eyes/EyeSet.h](../src/eyes/EyeSet.h). This one comes to 509KB, so about 20 such sets fit on the device.
+[src/eyes/EyeSet.h](../src/eyes/EyeSet.h). This one comes to 518KB, so about 19 such sets fit on the device.
 
-`eyes/azure.eye` is built into the firmware and is in the repository, so building doesn't need Node.js: pack it again
+`eyes/peridot.eye` is built into the firmware and is in the repository, so building doesn't need Node.js: pack it again
 after changing the art or `eye.json`. To build in another set, change its name in `board_build.embed_files`
 (platformio.ini) and at the end of [src/eyes/EyeSet.h](../src/eyes/EyeSet.h).
 

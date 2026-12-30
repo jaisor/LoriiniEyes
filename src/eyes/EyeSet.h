@@ -74,6 +74,6 @@ private:
   bool makeBulge();
 };
 
-// The built-in set, eyes/azure.eye (platformio.ini)
-extern const uint8_t EYE_BUILT_IN_START[] asm("_binary_eyes_azure_eye_start");
-extern const uint8_t EYE_BUILT_IN_END[] asm("_binary_eyes_azure_eye_end");
+// The built-in set, eyes/peridot.eye (platformio.ini)
+extern const uint8_t EYE_BUILT_IN_START[] asm("_binary_eyes_peridot_eye_start");
+extern const uint8_t EYE_BUILT_IN_END[] asm("_binary_eyes_peridot_eye_end");
