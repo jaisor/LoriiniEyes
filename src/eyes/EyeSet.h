@@ -55,7 +55,6 @@ public:
   static const char* check(const uint8_t *file, size_t size);
   // Takes over a file in RAM (heap_caps_malloc), also when it can't be used. What's wrong, or nullptr.
   const char* adopt(uint8_t *file, size_t size);
-  const char* load(const uint8_t *file, size_t size);   // The same with a copy, in PSRAM
   void clear();
 
   const eye_header_t& info() const { return *(const eye_header_t*)data; }
@@ -73,7 +72,3 @@ private:
 
   bool makeBulge();
 };
-
-// The built-in set, eyes/peridot.eye (platformio.ini)
-extern const uint8_t EYE_BUILT_IN_START[] asm("_binary_eyes_peridot_eye_start");
-extern const uint8_t EYE_BUILT_IN_END[] asm("_binary_eyes_peridot_eye_end");

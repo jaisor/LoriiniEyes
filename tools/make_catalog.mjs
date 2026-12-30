@@ -9,7 +9,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { SIZE, drawEye } from "./eye-preview/eye.js";
-import { packEye, readSet } from "./pack_eye.mjs";
+import { packEye } from "./eye-preview/pack.js";
+import { readFolder } from "./pack_eye.mjs";
 
 const VERSION = 1;          // Of the catalog; CATALOG_VERSION in src/sets/EyeSets.cpp
 const PREVIEW = SIZE / 2;
@@ -59,10 +60,10 @@ if (!sets.length) {
 const catalog = { version: VERSION, sets: [] };
 const files = [];
 for (const set of sets) {
-  const id = basename(resolve(set)), eye = readSet(set), { name, author, license } = eye.config;
+  const id = basename(resolve(set)), eye = await readFolder(set), { name, author, license } = eye.config;
   if (!/^[a-z0-9_-]{1,31}$/.test(id) || id === "built-in") throw new Error(`"${id}": a set's folder is named with a-z, 0-9, - and _`);
   if (!name || !author || !license) throw new Error(`${id}: eye.json needs a name, an author and a license to be published`);
-  const file = packEye(eye);
+  const file = Buffer.from(packEye(eye));
   files.push([`${id}.eye`, file], [`${id}.png`, preview(eye)]);
   catalog.sets.push({
     id, name, author, license, format: file.readUInt16LE(4), size: file.length,

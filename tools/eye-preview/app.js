@@ -176,5 +176,5 @@ function point(e) {
 $("pick").onclick = () => $("folder").click();
 $("folder").onchange = (e) => { if (e.target.files.length) loadSet(fromFolder(e.target.files)); };
 
-await loadSet(fromServer(new URLSearchParams(location.search).get("set") ?? "cat"));
+await loadSet(fromServer(new URLSearchParams(location.search).get("set") ?? "peridot"));
 requestAnimationFrame(tick);

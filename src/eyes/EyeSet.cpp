@@ -56,13 +56,6 @@ const char* CEyeSet::check(const uint8_t *file, size_t size) {
   return nullptr;
 }
 
-const char* CEyeSet::load(const uint8_t *file, size_t size) {
-  uint8_t *copy = (uint8_t*)heap_caps_malloc(size, MALLOC_CAP_SPIRAM);
-  if (!copy) return "not enough memory";
-  memcpy(copy, file, size);
-  return adopt(copy, size);
-}
-
 const char* CEyeSet::adopt(uint8_t *file, size_t size) {
   clear();
   data = file;

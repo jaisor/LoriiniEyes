@@ -78,8 +78,10 @@ Left and right are always the device's own, as on a face: its left eye is on you
 
 - **Home page** - point at the drawn eyes to steer the real ones, and buttons to blink and wink. After a few seconds
   the eyes go back to looking around.
-- **⚙️ → Eyes** (`/eyes`) - the eye sets: pick one, upload a `.eye` file, delete one, or get more from an online
-  catalog ([docs/EYE_SETS.md](docs/EYE_SETS.md)). The settings below them:
+- **⚙️ → Eyes** (`/eyes`) - the eye sets: pick one, upload or delete one, or get more from an online catalog
+  ([docs/EYE_SETS.md](docs/EYE_SETS.md)). Peridot, Amber, Azure, Blue Topaz, Demon and Stoner are built in. **Upload
+  a set** takes a zip of a set's folder, artwork and `eye.json`, as the **custom** set; the next zip takes its
+  place. It also takes packed `.eye` files, which are added under their own names. The settings below them:
 
   | | |
   |---|---|
@@ -106,7 +108,7 @@ Parameters go in the address or as a form. An error answers 400 with the reason.
 | `POST /api/eyes/idle` | Look around again |
 | `POST /api/eyes/blink`, `.../wink?eye=left`, `.../startle` | `blink?slow=1` for a slow one |
 | `GET /api/eyes/sets` | The eye sets, which one shows, and how the last change went |
-| `POST /api/eyes/sets?id=<name>` | Add a set: the `.eye` file is the body, as `application/octet-stream` |
+| `POST /api/eyes/sets?id=<name>` | Add a set: the `.eye` file is the body, as `application/octet-stream`. Zips are packed by the Eyes page, not the device: use `tools/pack_eye.mjs`. |
 | `POST /api/eyes/sets/select?id=`, `.../delete?id=` | |
 | `POST /api/eyes/catalog`, `GET /api/eyes/catalog` | Fetch the online catalog, then read it |
 | `POST /api/eyes/catalog/install?id=` | Download a set from it |
@@ -123,7 +125,7 @@ With an MQTT server set (⚙️ → MQTT), Home Assistant finds buttons to blink
 | `command/blink` | `slow` for a slow one |
 | `command/wink` | `left` or `right` |
 | `command/look` | `Around`, `Ahead`, `Left`, `Right`, `Up`, `Down`, or `{"x": 0.5, "y": 0, "ms": 3000}` |
-| `config` | Any setting, e.g. `{"eyeBright": 60, "eyeSet": "built-in"}` |
+| `config` | Any setting, e.g. `{"eyeBright": 60, "eyeSet": "amber"}` |
 
 ## First boot
 
@@ -140,7 +142,7 @@ described in the [base's README](https://github.com/jaisor/LoriiniBase#web-ui).
 | [src/main.cpp](src/main.cpp) | Registers the gadget's modules with `Loriini`, then starts it |
 | [src/displays/](src/displays) | The displays: driver, drawing tasks, WiFi and test pictures |
 | [src/eyes/](src/eyes) | The eyes: loading a set, drawing it, how they move |
-| [src/sets/](src/sets) | Eye sets in the file system and from the online catalog |
+| [src/sets/](src/sets) | Eye sets: built in, in the file system and from the online catalog |
 | [src/sound/](src/sound) | The microphones, and where a sound comes from |
 | [src/control/](src/control) | The home and Eyes pages, `/api/eyes`, MQTT, and reactions to sound |
 | [include/Pins.h](include/Pins.h) | Which pin goes where |
@@ -148,7 +150,7 @@ described in the [base's README](https://github.com/jaisor/LoriiniBase#web-ui).
 | [partitions.csv](partitions.csv) | Flash layout: two 3MB app slots, 9.9MB for eye sets |
 | [eyes/](eyes) | Eye sets: artwork and settings, one folder each |
 | [tools/eye-preview/](tools/eye-preview) | The desktop preview |
-| [tools/pack_eye.mjs](tools/pack_eye.mjs) | Packs an eye set for the device |
+| [tools/pack_eye.mjs](tools/pack_eye.mjs) | Packs eye sets, for the device or to build in |
 | [tools/make_catalog.mjs](tools/make_catalog.mjs) | Makes an online catalog of eye sets |
 | [docs/EYE_SETS.md](docs/EYE_SETS.md) | How an eye is made up, and the artwork's layout |
 | [docs/PLAN.md](docs/PLAN.md) | Plan, milestones and open questions |

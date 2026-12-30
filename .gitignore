@@ -4,3 +4,5 @@
 .vscode/launch.json
 .vscode/ipch
 .DS_Store
+# Packed for uploading; the ones the firmware embeds are .eyez
+eyes/*.eye

@@ -31,8 +31,8 @@ Back to front:
 ## A set's folder
 
 The art is the eye on the viewer's left, with the nose to its right. The other eye is its mirror image. Gaze is as
-the viewer sees it, so both pupils go the same way. [eyes/cat](../eyes/cat) is a complete example; its art is a
-placeholder drawn by [tools/make_cat_eye.py](../tools/make_cat_eye.py).
+the viewer sees it, so both pupils go the same way. [eyes/peridot](../eyes/peridot) is an example, without
+lashes.
 
 | Picture | Size | |
 |---|---|---|
@@ -67,16 +67,35 @@ node tools/pack_eye.mjs eyes/peridot
 
 checks a set's folder and packs it into one file, `eyes/peridot.eye` here: settings, pictures as RGB565 with separate
 alpha, the lid edges as a table, and a checksum. The layout is at the top of
-[src/eyes/EyeSet.h](../src/eyes/EyeSet.h). This one comes to 518KB, so about 19 such sets fit on the device.
+[src/eyes/EyeSet.h](../src/eyes/EyeSet.h). This one comes to 518KB, so about 19 such sets fit on the device. Upload it on
+the Eyes page, where it gets the file's name.
 
-`eyes/peridot.eye` is built into the firmware and is in the repository, so building doesn't need Node.js: pack it again
-after changing the art or `eye.json`. To build in another set, change its name in `board_build.embed_files`
-(platformio.ini) and at the end of [src/eyes/EyeSet.h](../src/eyes/EyeSet.h).
+The packing is in [tools/eye-preview/pack.js](../tools/eye-preview/pack.js), which the device serves to its Eyes page too.
+
+## A zip for the custom set
+
+The Eyes page also takes a zip of a set's folder: `eye.json` and the pictures it names, in a folder or not. The browser
+packs it, so the device only ever gets a `.eye` file, and it becomes the set `custom`, in place of the one before.
+Pictures have to be PNGs as RGB or RGBA with 8 bits per channel, not interlaced. The browser has to be from 2023 or later.
+
+## Built-in sets
+
+The sets in `eyes/` are in the firmware, compressed to 55 to 170KB each:
+
+```bash
+node tools/pack_eye.mjs --built-in
+```
+
+writes `eyes/<name>.eyez`: the header as it is, the rest as raw deflate. These are in the repository, so building doesn't
+need Node.js: pack them again after changing the art or `eye.json`. To build in another set, put its folder in `eyes/`, pack them,
+and add it to `board_build.embed_files` (platformio.ini) and to [src/sets/BuiltIn.cpp](../src/sets/BuiltIn.cpp).
 
 ## On the device
 
-- Sets are files in LittleFS, `/sets/<id>.eye`, and the built-in one is in the firmware. The id is the file's name:
+- Sets are files in LittleFS, `/sets/<id>.eye`, and the built-in ones are in the firmware. The id is the file's name:
   `a-z`, `0-9`, `-` and `_`, up to 31 characters.
+- A file with a built-in set's id takes its place, and deleting it brings the built-in one back. The id `built-in`, from
+  when there was only one, stands for peridot.
 - A file is checked whole in PSRAM before it is saved or shown. The set that shows stays until the next one is ready,
   and when there is something wrong with that, the Eyes page says what.
 - Saving one takes a few seconds, in which the eyes can stutter a little: writing to flash holds up everything else.
@@ -93,7 +112,7 @@ so any static web server with HTTPS does. The device checks the server's certifi
 expired: the TLS library that comes with Arduino leaves dates out.
 
 ```bash
-node tools/make_catalog.mjs <folder to publish> eyes/azure eyes/cat
+node tools/make_catalog.mjs <folder to publish> eyes/azure eyes/amber
 ```
 
 writes it, with a `.eye` file and a preview for each set. A set needs an `author` and a `license` in its `eye.json` for

@@ -56,6 +56,17 @@ static void answerJson(AsyncWebServerRequest *request, const JsonDocument &json)
   page.send(request, "application/json; charset=UTF-8", 200, false);
 }
 
+// What the Eyes page packs an uploaded zip with, from tools/eye-preview/. In flash, with a zero at the end.
+extern const char EYE_JS[] asm("_binary_tools_eye_preview_eye_js_start");
+extern const char PACK_JS[] asm("_binary_tools_eye_preview_pack_js_start");
+
+static void sendScript(AsyncWebServerRequest *request, const char *script) {
+  AsyncWebServerResponse *response = request->beginResponse(200, "text/javascript; charset=UTF-8", (const uint8_t*)script,
+    strlen(script));
+  response->addHeader("Cache-Control", "no-cache");   // The two belong together, also after an update
+  request->send(response);
+}
+
 static bool readNumber(AsyncWebServerRequest *request, const char *name, float &value) {
   if (!request->hasArg(name)) return false;
   const String text = request->arg(name);
@@ -136,6 +147,9 @@ void CControl::webSetup(AsyncWebServer &server) {
     if (request->_tempObject && index + len <= total) memcpy((uint8_t*)request->_tempObject + index, data, len);
   });
 
+  on("/api/eyes/eye.js", HTTP_GET, [](AsyncWebServerRequest *request) { sendScript(request, EYE_JS); });
+  on("/api/eyes/pack.js", HTTP_GET, [](AsyncWebServerRequest *request) { sendScript(request, PACK_JS); });
+
   on("/api/eyes/catalog/install", HTTP_POST, [this](AsyncWebServerRequest *request) {
     answer(request, sets.install(request->arg("id").c_str()));
   });
@@ -213,14 +227,17 @@ void CControl::printDashboardHtml(Print &out) {
 // Names come from files and from the catalog: they only go in as text
 static const char htmlEyes[] PROGMEM = R"=====(
 <fieldset>
-  <legend><strong>Eye sets</strong></legend>
-  <div id="sets"></div>
+  <legend><strong>Eye set</strong></legend>
+  <select id="set" aria-label="Eye set"></select>
   <p><small id="setsState"></small></p>
   <div role="group">
+    <button type="button" class="secondary" id="delete" hidden>Delete this set</button>
     <button type="button" class="secondary" id="upload">Upload a set</button>
     <button type="button" class="secondary" id="more">Get more eye sets</button>
   </div>
-  <input type="file" id="file" accept=".eye" hidden>
+  <small>Upload a zip with a set's artwork and its eye.json: it becomes the <b>custom</b> set, in place of the one before.
+  A packed .eye file is added under its own name.</small>
+  <input type="file" id="file" accept=".zip,.eye" hidden>
   <div id="catalog"></div>
 </fieldset>
 <script>
@@ -265,17 +282,15 @@ static const char htmlEyes[] PROGMEM = R"=====(
       let s;
       try { s = await (await fetch("api/eyes/sets", { cache: "no-store" })).json(); } catch (e) { timer = setTimeout(update, 2000); return; }
       ids = s.sets.map(function (x) { return x.id; });
-      $("sets").replaceChildren();
+      $("set").replaceChildren();
       s.sets.forEach(function (x) {
-        const builtIn = x.id === "built-in";
-        const r = row($("sets"), x.name || x.id, join([builtIn ? "built in" : x.id, x.author, size(x.size)]));
-        if (x.id === s.active) make("kbd", r, "in use");
-        else button(r, "Use", function () { post("sets/select?id=" + x.id); });
-        if (!builtIn) button(r, "Delete", function () { if (confirm("Delete " + (x.name || x.id) + "?")) post("sets/delete?id=" + x.id); }).classList.add("secondary");
+        make("option", $("set"), x.built_in ? x.name : join([x.name, x.id])).value = x.id;
       });
+      $("set").value = ids.includes(s.selected) ? s.selected : s.active;
+      $("delete").hidden = !s.sets.some(function (x) { return x.id === $("set").value && !x.built_in; });
       $("setsState").textContent = s.busy ? s.busy + (s.progress ? " " + s.progress + "%" : "") + " ..."
         : join([s.problem, Math.floor(s.free_kb / 1024 * 10) / 10 + " MB free"]);
-      if (s.busy) timer = setTimeout(update, 600);
+      if (s.busy || (s.selected !== s.active && !s.problem)) timer = setTimeout(update, 600);
       else if (catalog && !s.problem) showCatalog();
     }
     async function showCatalog() {
@@ -297,14 +312,29 @@ static const char htmlEyes[] PROGMEM = R"=====(
         else button(r, ids.includes(x.id) ? "Install again" : "Install", function () { post("catalog/install?id=" + x.id); });
       });
     }
+    $("set").onchange = function () { post("sets/select?id=" + this.value); };
+    $("delete").onclick = function () {
+      const o = $("set").selectedOptions[0];
+      if (confirm("Delete " + o.text + "?")) post("sets/delete?id=" + o.value);
+    };
     $("more").onclick = function () { catalog = true; post("catalog"); };
     $("upload").onclick = function () { $("file").click(); };
     $("file").onchange = async function () {
       const f = this.files[0];
       if (!f) return;
-      const id = f.name.replace(/\.eye$/i, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").slice(0, 31);
+      let id = f.name.replace(/\.eye$/i, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").slice(0, 31), body = f;
       $("setsState").textContent = "Uploading " + f.name + " ...";
-      await post("sets?id=" + encodeURIComponent(id), f);
+      try {
+        if (/\.zip$/i.test(f.name)) {   // Artwork: packed here, as the device can't read pictures
+          const pack = await import("./api/eyes/pack.js");
+          body = await pack.zipToEye(new Uint8Array(await f.arrayBuffer()));
+          id = "custom";
+        }
+        await post("sets?id=" + encodeURIComponent(id), body);
+      } catch (e) {
+        alert("Can't use " + f.name + ": " + e.message);
+        update();
+      }
       this.value = "";
     };
     update();

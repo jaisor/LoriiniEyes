@@ -8,7 +8,7 @@ decisions.
 |---|---|---|
 | 0 | [Foundation](#0-foundation) | Done |
 | 1 | [Displays](#1-displays) | Done with the left display; the right one isn't wired yet |
-| 2 | [Drawing an eye](#2-drawing-an-eye) | Done; the built-in set is peridot |
+| 2 | [Drawing an eye](#2-drawing-an-eye) | Done; the six sets in `eyes/` are built in |
 | 3 | [Looking, blinking, winking](#3-looking-blinking-winking) | Done; the hour's run to do |
 | 4 | [Control](#4-control) | Done |
 | 5 | [Eye sets on the device](#5-eye-sets-on-the-device) | Done |
@@ -40,6 +40,8 @@ Milestones 1 to 6 build on each other. 7 only needs the foundation, so it can mo
   before a reaction to sound, and that before what the eyes do by themselves.
 - **Eye sets are checked in memory before anything is written**, and one task does all the reading, writing and
   downloading, one after the other.
+- **The browser turns a zip of artwork into an eye set**, not the device: no PNG decoder in the firmware, and the same
+  code as the tools, so the same result. The device checks what it gets, as with any set.
 - **The catalog is a JSON file with the sets next to it**, on any HTTPS server. Proposed address:
   `https://jaisor.github.io/LoriiniEyeSets/catalog.json`, a setting.
 - **A sensitivity slider for each microphone**, which calibrates them against each other and sets how easily the eyes
@@ -74,12 +76,12 @@ Both displays show something, fast enough to animate.
 
 One eye set, built into the firmware, drawn properly at any gaze position and any eyelid opening.
 
-- `tools/pack_eye.mjs` packs a set's folder into a `.eye` file; `eyes/peridot` is built into the firmware.
+- `tools/pack_eye.mjs` packs a set's folder into a `.eye` file; the firmware has all of `eyes/`.
 - `src/eyes/` has the loader and the renderer, a port of `tools/eye-preview/eye.js`. 40 poses drawn on the board were
   the same as the preview's, to the pixel.
 - 33 fps, with some seconds at 25 to 32 when single frames take up to 45 ms. With 35 web pages a second, far more than
   normal use, 30 on average and 21 at worst (azure): eyes like azure and peridot fill the
-  display, so there is more to draw than for the cat (30 at worst).
+  display, so there is more to draw than for the placeholder (30 at worst).
 - The highlight's strength is a setting, for a lens in front of the displays.
 
 **Done when** a set made by the converter shows on both displays, and gaze, lids and pupil move without tearing or
@@ -107,7 +109,9 @@ The eyes come alive by themselves.
 
 ### 5. Eye sets on the device
 
-- Sets in LittleFS; the built-in one stays as the fallback. Upload, list, select and delete on the Eyes page.
+- Sets in LittleFS; peridot, built in, stays as the fallback. Upload, list, select and delete on the Eyes page.
+- Six sets are built in, compressed: together they take 600KB, little more than one did before.
+- A zip of a set's artwork can be uploaded as the custom set. The browser packs it, with the code of the tools.
 - Tried on the board: a set survives a restart; one that is cut short, damaged, too large or badly named is refused and
   the eyes stay as they were. 30 fps while one is saved.
 
