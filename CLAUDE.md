@@ -27,6 +27,10 @@ pio device monitor           # native USB CDC
 - [include/loriini_config.h](include/loriini_config.h) is read by the base too. `LORIINI_DEVICE_NAME` is also the Home Assistant node id and the setup AP name, and `LORIINI_SETTINGS_NAMESPACE` is where the settings live: changing either loses something for devices in use.
 - [partitions.csv](partitions.csv): two 3MB app slots and a 9.9MB LittleFS partition for eye sets (labelled `spiffs`, which `LittleFS.begin()` looks for). OTA can't change the table.
 
+## Enclosure
+
+[enclosure/LORIINI_EYES_FIT_GUIDE.md](enclosure/LORIINI_EYES_FIT_GUIDE.md) is what to follow for a new printed figure. The dimensions are in [build_compat_parts.py](enclosure/build_compat_parts.py), which makes the files in `enclosure/step/`: change them there and rebuild, then update the outlines in the guide and the `stl/` files. `check_model.py` must pass for `enclosure/example/`. Say what was printed and what was only checked on the model.
+
 ## Conventions and gotchas
 
 - Who does what: [src/control/](src/control) (web, MQTT, sounds) only hands over requests, with `CDisplays::ask()` and `CEyeSets`. `CEyeMotion` belongs to the displays' task, `CEyeSets`' files and downloads to its own low priority task, `CSoundAnalysis` to the microphones'.

@@ -47,6 +47,8 @@ Milestones 1 to 6 build on each other. 7 only needs the foundation, so it can mo
 - **A sensitivity slider for each microphone**, which calibrates them against each other and sets how easily the eyes
   react. There is no third one for both.
 - **Sound is measured, never kept**: no recording, and nothing of it on MQTT.
+- **Figures of any shape, with the same mounts**: the sockets, clips and microphone slots in [enclosure/](../enclosure) stay as
+  they are, and the figure is designed round them. The microphones face left and right; where the board goes is free.
 - **Layered eyes with sliding lids**, designed in a desktop preview before the firmware: [EYE_SETS.md](EYE_SETS.md).
 
 ## Milestones
@@ -152,4 +154,4 @@ The eyes come alive by themselves.
 | Where will the eye set catalog live, and under which license are the sets? *Proposed*: a public repository, LoriiniEyeSets, on GitHub Pages. | 6 |
 | Is looking towards a sound and being startled what the microphones are for, or more? | 8 |
 | "Eyes mode" suggests more modes. Which? | later |
-| USB power only, or a battery? An enclosure? | 8 |
+| USB power only, or a battery? How does the USB cable leave the figure? | 8 |

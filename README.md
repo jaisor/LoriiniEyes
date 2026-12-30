@@ -51,6 +51,13 @@ display has an SPI bus of its own so both can be sent a frame at the same time. 
 Loriini Base's I2C bus. Also not to be used on this board: 0, 3, 45, 46 (boot strapping), 19, 20 (USB), 26 to 37
 (flash and PSRAM), 43, 44 (serial).
 
+### Enclosure
+
+[enclosure/](enclosure) has printable mounts for the displays, their lenses and the microphones, to put into a figure
+of any shape: STEP files, a script that checks a finished model, and a
+[guide](enclosure/LORIINI_EYES_FIT_GUIDE.md) written for an AI agent that designs one. The lens, the left display and
+its clip were printed and fit; the microphone slots are only checked on the model.
+
 ## Build and flash
 
 With [PlatformIO](https://platformio.org):
@@ -149,6 +156,7 @@ described in the [base's README](https://github.com/jaisor/LoriiniBase#web-ui).
 | [include/loriini_config.h](include/loriini_config.h) | Compile-time options, read by the base too |
 | [partitions.csv](partitions.csv) | Flash layout: two 3MB app slots, 9.9MB for eye sets |
 | [eyes/](eyes) | Eye sets: artwork and settings, one folder each |
+| [enclosure/](enclosure) | Mounts for a printed figure, and the guide to use them |
 | [tools/eye-preview/](tools/eye-preview) | The desktop preview |
 | [tools/pack_eye.mjs](tools/pack_eye.mjs) | Packs eye sets, for the device or to build in |
 | [tools/make_catalog.mjs](tools/make_catalog.mjs) | Makes an online catalog of eye sets |

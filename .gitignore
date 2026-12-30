@@ -6,3 +6,4 @@
 .DS_Store
 # Packed for uploading; the ones the firmware embeds are .eyez
 eyes/*.eye
+__pycache__
