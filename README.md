@@ -3,13 +3,21 @@
 A pair of animated eyes on two round displays, with two microphones for ears. The eyes look around, blink and
 wink, and come in different sets that can be downloaded to the device.
 
-It is a gadget of the Loriini family, built on [Loriini Base](https://github.com/jaisor/LoriiniBase), which runs
+<p align="center">
+  <img src="docs/images/loriini-cat.jpg" height="446" alt="A black 3D-printed cat with glowing green slit eyes, on a desk">
+  <img src="docs/images/loriini-cat.gif" height="446" alt="The same cat looking around and blinking">
+</p>
+
+The first figure, a printed cat with the Peridot eyes behind clear lenses. It is a remix of someone else's model, so the
+cat itself is not in this repository; the mounts inside it are ([Make your own figure](#make-your-own-figure)).
+
+Loriini Eyes is a gadget of the Loriini family, built on [Loriini Base](https://github.com/jaisor/LoriiniBase), which runs
 WiFi with a setup access point, the web UI and JSON API, settings, MQTT with Home Assistant discovery, and OTA
 updates. This repository holds only what is specific to the eyes.
 
 > **Status:** everything planned is in: the eyes look around, blink and wink, can be steered from the web page and
-> Home Assistant, come in sets that can be uploaded or downloaded, and turn towards sounds. Not tried on hardware yet:
-> the right display and the microphones. [docs/PLAN.md](docs/PLAN.md) has what was decided and what is left.
+> Home Assistant, come in sets that can be uploaded or downloaded, turn towards sounds and fall asleep. Both displays
+> work in the cat above. Not tried on hardware yet: the microphones, and falling asleep. [docs/PLAN.md](docs/PLAN.md) has what was decided and what is left.
 
 ## Hardware
 
@@ -79,6 +87,83 @@ back before committing.
 
 The eyes can be tried on a computer, without a board: [docs/EYE_SETS.md](docs/EYE_SETS.md) has how, and how the
 artwork is made up.
+
+## Make your own eyes
+
+An eye set is a folder with three to six pictures and an `eye.json`, and no code. An AI agent that can make pictures and run
+commands can do all of it. [docs/EYE_SETS.md](docs/EYE_SETS.md) is written so that it can be followed without knowing the
+rest of the project, and [eyes/peridot](eyes/peridot) is a complete example.
+
+1. Clone this repository, open it with the agent, and give it this prompt, with your own idea in the first line:
+
+   ```text
+   Make a new eye set for this project: <for example: a dragon, amber iris with cracks like lava, dark red scaly lids>.
+
+   Read docs/EYE_SETS.md first and follow it exactly. Use eyes/peridot as the example for the files, their sizes and
+   eye.json, but don't copy its artwork.
+
+   - Put it in eyes/<name>/: open.png, closed.png, eyeball.png, highlight.png and eye.json. Lashes only if they suit it.
+   - Draw only the eye on the viewer's left, with the nose to its right. The other eye is its mirror image.
+   - eyeball.png has no pupil, highlight or shadow: the firmware draws those or takes them from eye.json.
+   - open.png and closed.png are the same skin, lined up pixel for pixel. The opening in open.png is really
+     transparent, not white or a checkerboard, and has clean edges.
+   - PNGs with 8 bits per channel, RGB or RGBA, not interlaced, in exactly the sizes the guide gives.
+   - Set lids.closedLine from where the lids meet in closed.png.
+
+   Then run "node tools/pack_eye.mjs eyes/<name>" and fix what it reports. Show it in the preview
+   (docs/EYE_SETS.md, Try it) with the eyes open, half shut and closed, looking to every side, and with the pupil at its
+   smallest and largest. Fix gaps, seams and edges that show. Tell me what you couldn't check.
+   ```
+
+2. Look at it in the preview yourself: `python -m http.server 8321 --bind 127.0.0.1`, then
+   <http://localhost:8321/tools/eye-preview/?set=NAME>, with the folder's name for `NAME`.
+3. On the device, open ⚙️ → Eyes → **Upload a set** and pick `eyes/<name>.eye`, or a zip of the folder.
+
+With a chat that can't open the repository, attach `docs/EYE_SETS.md` and the files of `eyes/peridot` to the prompt, and do the
+packing and the preview yourself. If it can only make pictures, `eye.json` can be a copy of Peridot's to start from.
+
+To build a set into the firmware, see [Built-in sets](docs/EYE_SETS.md#built-in-sets). Only share artwork you have the
+rights to.
+
+## Make your own figure
+
+The mounts for the lenses, displays, microphones, board and USB-C socket are ready-made solids. A new figure only needs a
+shape around them, which an AI agent with a CAD program or Python can design.
+
+| | |
+|---|---|
+| [LORIINI_EYES_FIT_GUIDE.md](enclosure/LORIINI_EYES_FIT_GUIDE.md) | What the agent has to follow: parts, sizes, steps, printing |
+| [enclosure/step/](enclosure/step) | The mounts to add to and cut from the figure |
+| [enclosure/stl/](enclosure/stl) | To print as they are: the clip, the USB mount and small test pieces |
+| [enclosure/check_model.py](enclosure/check_model.py) | Checks that the eyes and microphones fit in a finished model |
+| [enclosure/example/](enclosure/example) | A simple head, made step by step, that passes the check |
+
+1. Buy the parts first and measure yours against [the guide's list](enclosure/LORIINI_EYES_FIT_GUIDE.md#1-the-parts): modules
+   sold under the same name differ.
+2. Clone this repository, open it with the agent, and give it this prompt, with your own idea in the first line:
+
+   ```text
+   Design a 3D-printable figure for this project: <for example: a sitting owl, about 130 mm wide, with a USB-C socket at
+   the back>.
+
+   Read enclosure/LORIINI_EYES_FIT_GUIDE.md first and follow it exactly. Start from the solids in enclosure/step/, and use
+   enclosure/example/build_example.py to see how they are placed, added and cut.
+
+   - The shape and style are yours. The seat, groove, clip and slots are not: don't change or redraw them. If something
+     doesn't fit, move it or change the figure.
+   - Before you start, ask me only what you can't decide, such as the size and where the board and the cable go.
+   - The shape has to be your own, not a copy or remix of a model whose license doesn't allow it.
+   - Run enclosure/check_model.py until it says ALL PASS, again after every change and on the final files. Check the
+     board, the ESP32-S3 and the USB mount as the guide describes, as the script doesn't cover them.
+   - Give me the STL files of all parts, how to print each one and how to put it together.
+
+   Tell me what was only checked on the model. Don't say that something fits in print.
+   ```
+
+3. Print the test pieces in `enclosure/stl/` and try your parts in them before printing the whole figure.
+
+Which mounts have been printed and which were only checked on the model is
+[at the end of the guide](enclosure/LORIINI_EYES_FIT_GUIDE.md#8-what-has-been-proven).
 
 ## Using it
 
@@ -156,6 +241,46 @@ point's name, its password and the address. The device then restarts and joins i
 and the device's address for 2 seconds, and the serial log has them too. The web UI, MQTT and factory reset are
 described in the [base's README](https://github.com/jaisor/LoriiniBase#web-ui).
 
+## Miscellaneous
+
+### A smaller board
+
+The DevKitC-1 is easy to wire and has pins to spare, but it is large. The small ESP32-S3 boards have the same processor at the
+same speed; what most of them lack is memory. None of these has been tried with this firmware.
+
+| Board | Flash / PSRAM | |
+|---|---|---|
+| ESP32-S3 Super Mini, Waveshare ESP32-S3-Zero | 4 / 2 MB | Too small as it is: the firmware takes 2.3 MB, and updates over WiFi need room for two |
+| Waveshare ESP32-S3-Zero N8R8 | 8 / 8 MB | Should do with a smaller [partitions.csv](partitions.csv), which leaves about 1.9 MB for eye sets instead of 9.9 |
+| [Seeed XIAO ESP32S3 Plus](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) | 16 / 8 MB | The best match: the same memory as the DevKitC-1, in 21 x 17.8 mm |
+
+For the XIAO ESP32S3 Plus:
+
+- **Pins:** the microphones and the left display can stay on theirs. GPIO 14 to 18 aren't brought out, so the right display and
+  RST have to move, for example to 38 to 42. Change them in [include/Pins.h](include/Pins.h).
+- **GPIO 10**, the left display's CS, is also the board's battery measurement. Move it too if there is a battery.
+- **Soldering:** only 11 of the pins are through holes. The others are small pads on the edge, and some are needed.
+- **Antenna:** attach the one that comes with it, or WiFi will be weak.
+- **Enclosure:** the board posts and the space for the board are made for the DevKitC-1.
+
+### An eye glitches, mostly when connected to a PC
+
+Stray lines or shifted, wrongly colored patches that go away within about 3 seconds are most likely noise on that display's
+wires. It gets 40 million bits a second and can't tell when one is wrong; the firmware redraws everything about every 3 seconds.
+A PC's USB port brings its own ground and noise, more than a charger usually does, and reading the serial log adds traffic. The
+left display is the likelier one, as its pins are at the USB end of the board.
+
+To find out, close the serial monitor, or run it from a charger and read the log at `/log` instead. If the glitches stop, try
+these, the easiest first:
+
+1. Shorter wires, SCK and MOSI above all, with a ground wire next to them and away from the USB cable.
+2. A 100 nF and a 10 to 47 µF capacitor across the display's power pins.
+3. A 33 to 100 Ω resistor in SCK and in MOSI, at the ESP32's end.
+4. A slower display clock: `DISPLAY_CLOCK_HZ` in [src/displays/Displays.cpp](src/displays/Displays.cpp), for example 80 MHz / 3
+   instead of 40 MHz. Large movements get a little less smooth.
+
+A short freeze with a clean picture is something else: the left eye shares its processor core with the serial log.
+
 ## Layout
 
 | | |
@@ -176,6 +301,7 @@ described in the [base's README](https://github.com/jaisor/LoriiniBase#web-ui).
 | [tools/make_catalog.mjs](tools/make_catalog.mjs) | Makes an online catalog of eye sets |
 | [docs/EYE_SETS.md](docs/EYE_SETS.md) | How an eye is made up, and the artwork's layout |
 | [docs/PLAN.md](docs/PLAN.md) | Plan, milestones and open questions |
+| [docs/images/](docs/images) | The pictures on this page |
 
 ## License
 

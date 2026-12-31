@@ -2,7 +2,7 @@
 
 Loriini Eyes: animated eyes on two GC9A01 round displays (240x240, SPI) with two INMP441 I2S microphones, on an ESP32-S3 N16R8. The Eyes mode shows eyes that look around, blink and wink; eye sets are swappable and downloadable. It is a gadget on **[Loriini Base](https://github.com/jaisor/LoriiniBase)** (a PlatformIO library, sibling checkout `../LoriiniBase`), which runs WiFi with the setup access point, the web UI and JSON API, settings (NVS), MQTT with Home Assistant discovery, and OTA. Read the base's CLAUDE.md for those and for the module API; this repository only holds what is specific to the eyes.
 
-**Status:** all planned features are written. The left display is the only one wired on the test board; the right one and the microphones haven't been tried. [docs/PLAN.md](docs/PLAN.md) has what is done, the decisions made, what is left per milestone and the open questions: update it as part of the work.
+**Status:** all planned features are written. Both displays work in the first figure, a cat; the microphones and falling asleep haven't been tried. [docs/PLAN.md](docs/PLAN.md) has what is done, the decisions made, what is left per milestone and the open questions: update it as part of the work.
 
 ## Build / flash
 

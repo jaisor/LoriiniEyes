@@ -7,7 +7,7 @@ decisions.
 | # | Milestone | Status |
 |---|---|---|
 | 0 | [Foundation](#0-foundation) | Done |
-| 1 | [Displays](#1-displays) | Done with the left display; the right one isn't wired yet |
+| 1 | [Displays](#1-displays) | Done; both displays work in the first figure |
 | 2 | [Drawing an eye](#2-drawing-an-eye) | Done; the six sets in `eyes/` are built in |
 | 3 | [Looking, blinking, winking](#3-looking-blinking-winking) | Done; the hour's run to do |
 | 4 | [Control](#4-control) | Done |
@@ -71,8 +71,6 @@ Both displays show something, fast enough to animate.
 - Frame rate, both displays with full frames of the test picture: 40 fps, and 35 with about 30 web requests a second. One full 240x240
   frame at 16 bits is 921,600 bits: 23ms at 40MHz, 11.5ms at 80MHz. Both displays on one bus take twice that, about
   21 fps at 40MHz, which is why each has its own bus. Sending only the area that changed helps too.
-
-**Left to do:** wire the right display and look at it with the **Test picture** setting on.
 
 **Done when** both displays show a moving test image at 30 fps or more while the web UI is in use.
 
