@@ -87,9 +87,10 @@ Left and right are always the device's own, as on a face: its left eye is on you
 - **Home page** - point at the drawn eyes to steer the real ones, and buttons to blink and wink. After a few seconds
   the eyes go back to looking around.
 - **⚙️ → Eyes** (`/eyes`) - the eye sets: pick one, upload or delete one, or get more from an online catalog
-  ([docs/EYE_SETS.md](docs/EYE_SETS.md)). Peridot, Amber, Azure, Blue Topaz, Demon and Stoner are built in. **Upload
-  a set** takes a zip of a set's folder, artwork and `eye.json`, as the **custom** set; the next zip takes its
-  place. It also takes packed `.eye` files, which are added under their own names. The settings below them:
+  ([docs/EYE_SETS.md](docs/EYE_SETS.md)). Peridot (the default), Amber, Blue Topaz, Amethyst, Demon and
+  Stoner are built in. **Upload a set** takes a zip of a set's folder, artwork and `eye.json`, as the **custom** set;
+  the next zip takes its place. It also takes packed `.eye` files, which are added under their own names. The settings
+  below them:
 
   | | |
   |---|---|
@@ -137,6 +138,9 @@ With an MQTT server set (⚙️ → MQTT), Home Assistant finds buttons to blink
 
 ## First boot
 
+The displays start with the Jaisor logo, half of it on each, until WiFi is up or the device has turned to setup mode.
+If the configured network can't be reached, that takes up to a minute.
+
 With no network configured the device starts an access point, `LoriiniEyes_<chip id>`, password `password123`. Join
 it, open <http://192.168.4.1>, go to ⚙️ → **WiFi** and enter your network. The displays show the same: the access
 point's name, its password and the address. The device then restarts and joins it; the displays show the network
@@ -148,7 +152,7 @@ described in the [base's README](https://github.com/jaisor/LoriiniBase#web-ui).
 | | |
 |---|---|
 | [src/main.cpp](src/main.cpp) | Registers the gadget's modules with `Loriini`, then starts it |
-| [src/displays/](src/displays) | The displays: driver, drawing tasks, WiFi and test pictures |
+| [src/displays/](src/displays) | The displays: driver, drawing tasks, logo, WiFi and test pictures |
 | [src/eyes/](src/eyes) | The eyes: loading a set, drawing it, how they move |
 | [src/sets/](src/sets) | Eye sets: built in, in the file system and from the online catalog |
 | [src/sound/](src/sound) | The microphones, and where a sound comes from |

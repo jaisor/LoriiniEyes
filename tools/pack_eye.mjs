@@ -1,6 +1,6 @@
 // Packs eye sets' folders into the .eye files the device reads (docs/EYE_SETS.md, "The .eye file"):
 //
-//   node tools/pack_eye.mjs eyes/azure        writes eyes/azure.eye, to upload
+//   node tools/pack_eye.mjs eyes/peridot      writes eyes/peridot.eye, to upload
 //   node tools/pack_eye.mjs --built-in        writes a .eyez for each folder of eyes/, for the firmware to embed
 //
 // The packing is in eye-preview/pack.js, which the device's Eyes page uses too. The checks and the lid edges are

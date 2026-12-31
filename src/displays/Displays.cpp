@@ -13,6 +13,7 @@
 #define LEFT_ROTATION  0
 #define RIGHT_ROTATION 0
 
+#define LOGO_SHOWN_MS 2000      // At least: WiFi can be up sooner
 #define NETWORK_SHOWN_MS 2000
 
 // A task for each eye, on a core each. Above the loop and the web server's task (AsyncTCP, 10), which would
@@ -68,6 +69,9 @@ void CDisplays::begin(CDevice &device) {
       this, TASK_PRIORITY, &leftTask, LEFT_CORE) == pdPASS;
   if (started) {
     Log.infoln("Displays: two at %i MHz", DISPLAY_CLOCK_HZ / 1000000);
+    #ifndef LORIINI_WIFI
+    request(Overlay::NONE);   // Nothing to wait for: the logo for its time, then the eyes
+    #endif
   } else {
     Log.errorln("Displays: starting the task failed");
   }
@@ -78,11 +82,10 @@ bool CDisplays::allocate() {
   if (!asked) return false;
   canvas = new Arduino_Canvas(DISPLAY_SIZE, DISPLAY_SIZE, nullptr);
   if (!canvas->begin(GFX_SKIP_OUTPUT_BEGIN)) return false;
-  overlayPicture = (uint16_t*)heap_caps_malloc(PICTURE_BYTES, MALLOC_CAP_SPIRAM);
-  if (!overlayPicture) return false;
   for (eye_t *eye : { &left, &right }) {
     eye->picture = (uint16_t*)heap_caps_malloc(PICTURE_BYTES, MALLOC_CAP_SPIRAM);
-    if (!eye->picture) return false;
+    eye->overlay = (uint16_t*)heap_caps_malloc(PICTURE_BYTES, MALLOC_CAP_SPIRAM);
+    if (!eye->picture || !eye->overlay) return false;
     for (uint16_t *&strip : eye->strips) {
       strip = (uint16_t*)heap_caps_malloc(STRIP_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
       if (!strip) return false;
@@ -95,6 +98,8 @@ bool CDisplays::beginDisplay(eye_t &eye, spi_host_device_t host, const display_p
     uint8_t rotation, const char *name) {
   PICTURE_drawTest(*canvas, name);
   keepCanvas(eye.picture);
+  PICTURE_drawLogo(*canvas, &eye == &right);   // The right eye is on the viewer's left: the logo starts there
+  keepCanvas(eye.overlay);
   return eye.display.begin(host, pins, DISPLAY_CLOCK_HZ, core, rotation);
 }
 
@@ -160,9 +165,9 @@ void CDisplays::takeSet() {
 }
 
 void CDisplays::run() {
-  Overlay overlay = Overlay::NONE;
+  Overlay overlay = Overlay::LOGO;   // Drawn by beginDisplay(); stays until loop() knows about WiFi
   uint32_t seenRequest = 0;
-  uint32_t tsOverlay = 0;
+  uint32_t tsOverlay = millis();
   bool displaysOn = false;
 
   uint32_t tsMeasure = millis();
@@ -177,7 +182,7 @@ void CDisplays::run() {
     if (!xTaskDelayUntil(&tick, pdMS_TO_TICKS(FRAME_MS))) tick = xTaskGetTickCount();
     if (Update.isRunning()) continue;   // A firmware update gets all the time there is; the picture stays
 
-    if (requestCount != seenRequest) {
+    if (requestCount != seenRequest && (overlay != Overlay::LOGO || millis() - tsOverlay >= LOGO_SHOWN_MS)) {
       network_info_t network;
       {
         std::lock_guard<std::mutex> lock(requestLock);
@@ -187,7 +192,8 @@ void CDisplays::run() {
       }
       if (overlay != Overlay::NONE) {
         PICTURE_drawNetwork(*canvas, network, overlay == Overlay::SETUP);
-        keepCanvas(overlayPicture);
+        keepCanvas(left.overlay);
+        keepCanvas(right.overlay);
       }
       tsOverlay = millis();
     }
@@ -281,7 +287,7 @@ bool CDisplays::drawEye(eye_t &eye, const eye_pose_t &pose) {
     if (frame.eyes) {
       eye.renderer.drawRows(y, rows, strip);
     } else {
-      memcpy(strip, (frame.overlay ? overlayPicture : eye.picture) + y * DISPLAY_SIZE, rows * DISPLAY_SIZE * sizeof(uint16_t));
+      memcpy(strip, (frame.overlay ? eye.overlay : eye.picture) + y * DISPLAY_SIZE, rows * DISPLAY_SIZE * sizeof(uint16_t));
       if (!frame.overlay) drawDot(strip, y, rows, frame.now);
     }
     if (!eye.display.sendStrip(y, rows, strip)) return false;

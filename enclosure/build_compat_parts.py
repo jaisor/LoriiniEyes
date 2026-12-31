@@ -174,16 +174,27 @@ def usb_exit_test(): return Rot(180, 0, 0) * (usb_exit_add() - usb_exit_cut())  
 # ---------- strip board under the ESP32-S3 ----------
 POSTS = [(x, y) for x in (-22.1, 22.1) for y in (-19.6, 19.6)]   # measured on the real board: 44.2 x 39.2 mm
 
+def post(length):
+    """A cone that gets wider towards the wall: straight 5 mm posts with a bare screw hole snapped."""
+    return lathe([(0, 0), (3.4, 0), (3.9, -2.5), (7, -5.7), (7, -length), (0, -length)])
+
+def insert_hole(d=3.2):
+    """For a knurled M2 insert of 3.5 mm, up to 5 mm long, with room for the end of an M2 x 8 screw."""
+    r = d / 2; return lathe([(0, .1), (r + .4, .1), (r, -.3), (r, -7), (0, -7)])
+
 def posts_add(length=30.0):
     """Four posts. Too long at the back on purpose: trim them to the model's outer shape."""
-    p = [cyl(2.5, -length, 0, *q) for q in POSTS]; return p[0] + p[1:]
+    p = [Pos(*q, 0) * post(length) for q in POSTS]; return p[0] + p[1:]
 
 def posts_cut():
-    """Pilot holes for M2 x 8 screws, with a small countersink."""
-    p = [Pos(*q, 0) * (cyl(.85, -8, .1) + Pos(0, 0, -.2) * Cone(.85, 1.35, .5)) for q in POSTS]; return p[0] + p[1:]
+    p = [Pos(*q, 0) * insert_hole() for q in POSTS]; return p[0] + p[1:]
 
 def posts_test():
-    f = box(-25, 25, -22.5, 22.5, -7, -5) - box(-16, 16, -13.5, 13.5, -8, 0); return (f + posts_add(6)) - posts_cut()
+    """The four posts on a frame, each with another hole to try the inserts in: 3.0, 3.1, 3.2 and 3.3 mm, as marked."""
+    f = box(-29.6, 29.6, -27.1, 27.1, -7.9, -5.5) - box(-14.6, 14.6, -12.1, 12.1, -9, 0) + posts_add(7.9)
+    for (x, y), d in zip(POSTS, (3.0, 3.1, 3.2, 3.3)):
+        f = f - Pos(x, y, 0) * insert_hole(d) - extrude(Pos(x * .45, y, -6.1) * Text(f'{d:.1f}', 4.5), 2)
+    return f
 
 def strip_board():
     b = box(-24.13, 24.13, -22.225, 22.225, 0, 1.6)

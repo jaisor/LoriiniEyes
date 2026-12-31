@@ -8,16 +8,16 @@
   extern const uint8_t name##_END[] asm("_binary_eyes_" #name "_eyez_end");
 EMBEDDED(peridot)
 EMBEDDED(amber)
-EMBEDDED(azure)
 EMBEDDED(topaz)
+EMBEDDED(amethyst)
 EMBEDDED(demon)
 EMBEDDED(stoner)
 
 const built_in_t BUILT_IN[] = {
   { EYE_SET_DEFAULT, peridot_START, peridot_END },
   { "amber", amber_START, amber_END },
-  { "azure", azure_START, azure_END },
   { "topaz", topaz_START, topaz_END },
+  { "amethyst", amethyst_START, amethyst_END },
   { "demon", demon_START, demon_END },
   { "stoner", stoner_START, stoner_END },
 };

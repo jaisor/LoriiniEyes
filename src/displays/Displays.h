@@ -10,8 +10,9 @@
 
 class Arduino_Canvas;
 
-// The two displays, and the tasks that draw on them: the eyes. After WiFi is up, they show the network and
-// the device's address for a moment; in setup mode, how to connect to it, for as long as it lasts. A test
+// The two displays, and the tasks that draw on them: the eyes. From the start until WiFi is up, or has turned to
+// setup mode, they show the Jaisor logo. Then come the network and the device's address for a moment, or in
+// setup mode, how to connect to it, for as long as it lasts. A test
 // picture, to check the wiring with, is a setting, and what shows when there is no eye set to draw. The set
 // comes from CEyeSets.
 // Only the tasks touch the displays: everything else hands it a request.
@@ -37,13 +38,14 @@ public:
   #endif
 
 private:
-  enum class Overlay : uint8_t { NONE, NETWORK, SETUP };
+  enum class Overlay : uint8_t { NONE, LOGO, NETWORK, SETUP };
 
   struct eye_t {
     explicit eye_t(bool mirrored) : renderer(mirrored) {}
     CGc9a01 display;
     CEyeRenderer renderer;
     uint16_t *picture = nullptr;                // Test picture, in PSRAM, colors as DISPLAY_COLOR()
+    uint16_t *overlay = nullptr;                // What shows over the picture, likewise
     uint16_t *strips[2] = { nullptr, nullptr }; // One is sent while the other is filled, in internal RAM
   };
 
@@ -84,7 +86,6 @@ private:
   eye_pose_t leftPose, rightPose;               // Drawn, or being drawn
   std::atomic<bool> steered{false};
   Arduino_Canvas *canvas = nullptr;
-  uint16_t *overlayPicture = nullptr;
 
   // Measured by the task, once a second
   std::atomic<uint16_t> fps10{0};               // Frames per second, in tenths

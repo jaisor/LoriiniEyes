@@ -64,7 +64,8 @@ Both displays show something, fast enough to animate.
 - Pins in a header: `include/Pins.h`.
 - Both GC9A01s brought up with a test picture: which display it is, which way is up, red, green and blue, and a dot
   running around the rim.
-- At boot, the network and the device's address for 2 seconds; in setup mode the access point, its password and the
+- At boot, the Jaisor logo across both, the emblem on one and the name on the other, for at least 2 seconds and until
+  WiFi is up. Then the network and the device's address for 2 seconds; in setup mode the access point, its password and the
   address, for as long as it lasts.
 - Frame rate, both displays with full frames of the test picture: 40 fps, and 35 with about 30 web requests a second. One full 240x240
   frame at 16 bits is 921,600 bits: 23ms at 40MHz, 11.5ms at 80MHz. Both displays on one bus take twice that, about
@@ -82,8 +83,8 @@ One eye set, built into the firmware, drawn properly at any gaze position and an
 - `src/eyes/` has the loader and the renderer, a port of `tools/eye-preview/eye.js`. 40 poses drawn on the board were
   the same as the preview's, to the pixel.
 - 33 fps, with some seconds at 25 to 32 when single frames take up to 45 ms. With 35 web pages a second, far more than
-  normal use, 30 on average and 21 at worst (azure): eyes like azure and peridot fill the
-  display, so there is more to draw than for the placeholder (30 at worst).
+  normal use, 30 on average and 21 at worst (azure, a set since removed): eyes that fill the display, as peridot does
+  too, are more to draw than the placeholder was (30 at worst).
 - The highlight's strength is a setting, for a lens in front of the displays.
 
 **Done when** a set made by the converter shows on both displays, and gaze, lids and pupil move without tearing or

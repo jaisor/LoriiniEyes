@@ -112,15 +112,15 @@ so any static web server with HTTPS does. The device checks the server's certifi
 expired: the TLS library that comes with Arduino leaves dates out.
 
 ```bash
-node tools/make_catalog.mjs <folder to publish> eyes/azure eyes/amber
+node tools/make_catalog.mjs <folder to publish> eyes/peridot eyes/amber
 ```
 
 writes it, with a `.eye` file and a preview for each set. A set needs an `author` and a `license` in its `eye.json` for
 that, as publishing gives it to everyone.
 
 ```json
-{ "version": 1, "sets": [ { "id": "azure", "name": "Azure", "author": "...", "license": "...", "format": 1,
-  "size": 509248, "sha256": "...", "file": "azure.eye", "preview": "azure.png" } ] }
+{ "version": 1, "sets": [ { "id": "peridot", "name": "Peridot", "author": "...", "license": "...", "format": 1,
+  "size": 509248, "sha256": "...", "file": "peridot.eye", "preview": "peridot.png" } ] }
 ```
 
 `format` is the version of the `.eye` file: a device that doesn't know it says that the set needs a newer firmware. A

@@ -18,6 +18,7 @@ You do not need to redesign the mounts. They are solids in `step/`: place them, 
 | Microphone: INMP441 module, round, **without header pins** (wires soldered on) | 2 | 14.2 × 13.8, board 1.0 thick, 1.7 with the chip |
 | ESP32-S3 DevKitC-1 (N16R8), 2 × 22 pins | 1 | allow 28 × 70, and 8 high if soldered or 15 in sockets |
 | Strip board, one snapped-off quarter of an 88.9 × 96.5 board, 19 rows of holes (optional) | 1 | 44.45 × 48.26, 1.6 thick |
+| Knurled M2 brass inserts, 3.5 outside, 3 to 5 long, and M2 × 8 screws (for the strip board) | 4 | hole 3.2 |
 | USB-C panel socket, snap-in, on a 150 mm cable with 4 wires (optional) | 1 | face 16 × 9, 15 deep; body behind the face 11.5 × 5.5, 15.4 wide over its two push tabs |
 
 How an eye goes together, all from behind: lens (dome first), display (glass against the lens), clip. The clip springs into a groove and presses the display and the lens against a 45° seat. No glue or screws.
@@ -38,7 +39,7 @@ All in millimetres. The files for the eye share one frame, and so do those for t
 | `usb_exit_cut` | **Cut**, after all additions. Square exit, the pocket behind its ledge, and room for the mount's lip |
 | `usb_mount` | Printed on its own (`stl/usb_mount.stl`). Snaps into the exit, and the USB-C socket snaps into it |
 | `board_posts_add` | **Add**, trimmed to the outer shape. Four posts for the strip board, too long at the back on purpose |
-| `board_posts_cut` | **Cut**, after all additions. Screw holes in the posts |
+| `board_posts_cut` | **Cut**, after all additions. Holes for M2 inserts in the posts |
 | `ref_lens`, `ref_display`, `ref_mic`, `ref_strip_board` | The real parts, in their seated position. For checks and pictures only |
 | `eye_spring_clip` | The clip, as it is printed. Do not change it |
 | `eye_assembly`, `mic_assembly` | Everything in place, to look at |
@@ -100,10 +101,19 @@ All four frames are right-handed. Use rotation and translation only: **never sca
 - Power comes in one of two ways. Either a cable plugged into the board: leave a way out at the edge with the connectors, with about 20 mm for the plug. Or the USB-C panel socket, wired to the board's 5V and GND pins: see below.
 
 **Strip board under the ESP32-S3: four posts**
-- Use `board_posts_add` and `board_posts_cut`. Posts: **44.2 × 39.2 mm** between centres, 5 mm diameter. Holes: 1.7 mm, 8 mm deep, for M2 × 8 screws. This comes from the real board, where the far edges of its 2.2 mm holes are 46.4 and 41.4 mm apart. An older version of this guide gave 48.3 × 39.5 mm, which is wrong.
-- Put the ends of the posts at least 5 mm in front of the wall everywhere under the board, for wires and pin ends. More is better, but long posts break more easily.
+- Use `board_posts_add` and `board_posts_cut`. Posts: **44.2 × 39.2 mm** between centres. This spacing comes from the real board, where the far edges of its 2.2 mm holes are 46.4 and 41.4 mm apart. An older version of this guide gave 48.3 × 39.5 mm, which is wrong.
+- The posts are cones that get wider towards the wall, for knurled M2 inserts. Do not make them slimmer: straight 5 mm posts with a bare 1.7 mm screw hole snapped very easily.
+
+  | Distance behind the board (mm) | Post diameter (mm) |
+  |---|---|
+  | 0 | 6.8 |
+  | 2.5 | 7.8 |
+  | 5.7 and more | 14.0 |
+
+- Hole for the insert: **3.2 mm**, 7 mm deep, for inserts of 3.5 mm outside and up to 5 mm long. Inserts differ, so ask the user for the outside diameter, or let them try the four holes in `board_posts_test` (3.0, 3.1, 3.2 and 3.3 mm). Then change `insert_hole()`.
+- Each post covers one hole of the strip board, the last one in its second row. Leave that hole empty. Solder joints near the posts must stand out less than 2.5 mm.
+- Put the ends of the posts at least 5 mm in front of the wall everywhere under the board, for wires and pin ends. The taper is made for a wall 5 to 8 mm behind the board. Longer posts bend and break more easily, so stay close to that.
 - Every post must reach the wall. If one ends in the air or over the USB exit, move the board.
-- A fillet of about 1 mm where the posts meet the wall makes them stronger. It must not reach the board.
 - The board has 19 rows of holes and the ESP32-S3 has 22 rows of pins, so three rows hang over its ends. Put **one row over the antenna end and two over the USB end**:
 
   | Row, from the antenna | Pins | Where |
@@ -186,6 +196,7 @@ Microphone frame:
 - **Print the test pieces first** when the printer, material or settings are new: `stl/eye_socket_test.stl` with one clip, `stl/mic_slot_test.stl`, `stl/usb_exit_test.stl` with `stl/usb_mount.stl`, and `stl/board_posts_test.stl`. Try the real parts in them before printing the head.
 - **Clip:** flat, as saved, with the three pads up. PETG rather than PLA, which slowly loses its spring. 4 or more walls, no supports.
 - **Halves:** supports inside the sockets and pin pockets, removed completely from the seat and the groove.
+- **Board posts:** at least 4 walls, so that the posts come out nearly solid. Press the inserts in with a soldering iron, level with the end of the post, and let them cool before the board goes on.
 - **USB mount:** as saved, with the inner end on the bed and supports under the lip only. PETG, as its arms bend. Clean the underside of the ledge in the head before it goes in.
 - **USB socket:** feed its wires through the exit and the mount, snap the mount into the head, then the socket into the mount, and solder or plug the wires in last.
 - **Eye:** lens in with the dome first, display with its pins at the bottom, then the clip with its gap over the pins and its pads towards the display. Squeeze the clip with pliers in its two holes and let go in the groove.
@@ -200,7 +211,7 @@ The firmware expects the display pins at the bottom. If a design needs them else
 
 - **Printed and confirmed in the first figure, a cat that is not in this repository:** lens, left display, spring clip and the alignment pins with a 0.1 mm gap fit.
 - **Checked on the model only, not yet confirmed in print:** the right eye, the microphone slots, the microphone stop on the other half, the board posts, the USB exit and the USB mount with its 14.0 × 5.8 mm opening.
-- **Printed or measured and found wrong, corrected above:** posts 48.3 × 39.5 mm apart did not match the board, a 14.5 × 7.5 mm USB opening left the socket loose, and spring arms that ended close to their ledge caught on what the supports left behind and did not lock.
+- **Printed or measured and found wrong, corrected above:** posts 48.3 × 39.5 mm apart did not match the board, straight 5 mm posts snapped, a 14.5 × 7.5 mm USB opening left the socket loose, and spring arms that ended close to their ledge caught on what the supports left behind and did not lock.
 - **The example head** passes the check, and the USB mount, the socket, the board and the ESP32-S3 fit in it without touching. It has not been printed.
 
 Do not tell the user that something fits in print unless they have confirmed it. When a print shows a problem, correct `build_compat_parts.py`, rebuild the STEP files and update this list.
