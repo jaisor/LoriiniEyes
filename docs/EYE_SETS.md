@@ -86,9 +86,10 @@ The sets in `eyes/` are in the firmware, compressed to 55 to 170KB each:
 node tools/pack_eye.mjs --built-in
 ```
 
-writes `eyes/<name>.eyez`: the header as it is, the rest as raw deflate. These are in the repository, so building doesn't
+writes `eyes/<name>.eyez`: the header as it is, the rest as raw deflate. It also draws `eyes/<name>.png`, for the README. These are in the repository, so building doesn't
 need Node.js: pack them again after changing the art or `eye.json`. To build in another set, put its folder in `eyes/`, pack them,
-and add it to `board_build.embed_files` (platformio.ini) and to [src/sets/BuiltIn.cpp](../src/sets/BuiltIn.cpp).
+and add it to `board_build.embed_files` (platformio.ini), to [src/sets/BuiltIn.cpp](../src/sets/BuiltIn.cpp) and to the
+table in the [README](../README.md#eye-sets).
 
 ## On the device
 

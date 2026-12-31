@@ -1,7 +1,8 @@
 // Packs eye sets' folders into the .eye files the device reads (docs/EYE_SETS.md, "The .eye file"):
 //
 //   node tools/pack_eye.mjs eyes/peridot      writes eyes/peridot.eye, to upload
-//   node tools/pack_eye.mjs --built-in        writes a .eyez for each folder of eyes/, for the firmware to embed
+//   node tools/pack_eye.mjs --built-in        writes a .eyez for each folder of eyes/, for the firmware to embed, and
+//                                             a .png of it, for the README
 //
 // The packing is in eye-preview/pack.js, which the device's Eyes page uses too. The checks and the lid edges are
 // the preview's own (buildEye), so a set that works there works here.
@@ -10,6 +11,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
 import { HEADER_BYTES, packEye, readSet } from "./eye-preview/pack.js";
+import { preview } from "./preview_png.mjs";
 
 export const readFolder = (folder) => readSet((name) => readFileSync(join(folder, name)));
 
@@ -29,9 +31,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   for (const folder of folders.map((f) => resolve(f))) {
-    const eye = packEye(await readFolder(folder)), file = builtIn ? compress(eye) : eye;
+    const set = await readFolder(folder), eye = packEye(set), file = builtIn ? compress(eye) : eye;
     const out = join(dirname(folder), basename(folder) + (builtIn ? ".eyez" : ".eye"));
     writeFileSync(out, file);
+    if (builtIn) writeFileSync(join(dirname(folder), basename(folder) + ".png"), preview(set));
     console.log(`${out}: ${file.length} bytes`);
   }
 }

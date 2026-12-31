@@ -21,14 +21,18 @@ jobs:
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio intelhex
       # ElegantOTA Pro comes from a private fork: PlatformIO's git clone of it goes over SSH with the fork's
-      # read-only deploy key (repository secret ELEGANTOTA_PRO_DEPLOY_KEY, see Loriini Base's README, OTA updates)
+      # read-only deploy key (repository secret ELEGANTOTA_PRO_DEPLOY_KEY, see Loriini Base's README, OTA updates).
+      # Runs without the secret, such as pull requests from forks, build with the free ElegantOTA instead: the same
+      # swap of two lines as platformio.ini describes.
       - name: Allow access to ElegantOTA Pro
         env:
           DEPLOY_KEY: ${{ secrets.ELEGANTOTA_PRO_DEPLOY_KEY }}
         run: |
           if [ -z "$DEPLOY_KEY" ]; then
-            echo "::error::Secret ELEGANTOTA_PRO_DEPLOY_KEY is not set (or not available to this run, e.g. a pull request from a fork)"
-            exit 1
+            echo "::warning::Building with the free ElegantOTA: secret ELEGANTOTA_PRO_DEPLOY_KEY is not set (or not available to this run, e.g. a pull request from a fork)"
+            sed -i -e 's|^\(\s*\)\(https://github.com/jaisor/ElegantOTA-Pro\)|\1; \2|' \
+                   -e 's|^\(\s*\); \(ayushsharma82/ElegantOTA@\)|\1\2|' platformio.ini
+            exit 0
           fi
           install -m 700 -d ~/.ssh
           (umask 077; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/elegantota)

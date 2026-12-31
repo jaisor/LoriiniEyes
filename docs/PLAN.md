@@ -35,7 +35,7 @@ Milestones 1 to 6 build on each other. 7 only needs the foundation, so it can mo
 - **40 MHz for the displays**: enough for that, and less picky about the wires than 80.
 - **Flash layout now rather than later**: two 3MB app slots and 9.9MB for eye sets. OTA can't change it.
 - **ElegantOTA Pro**, from our private fork, as in Loriini Sensor. Building needs access to the fork, and CI a deploy
-  key secret; the free ElegantOTA is a one-line change away.
+  key secret; the free ElegantOTA is a one-line change away, and what CI builds with when it has no key.
 - **The eyes' settings are on a page of their own**, `/eyes`, which is where later ones go too.
 - **Requests to the eyes**: everything that controls them hands `CDisplays::ask()` a request. What someone asked for goes
   before a reaction to sound, and that before what the eyes do by themselves.

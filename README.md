@@ -88,6 +88,16 @@ back before committing.
 The eyes can be tried on a computer, without a board: [docs/EYE_SETS.md](docs/EYE_SETS.md) has how, and how the
 artwork is made up.
 
+## Eye sets
+
+These are built into the firmware, to pick from under ⚙️ → Eyes. Peridot is the default.
+
+| [![Peridot](eyes/peridot.png)](eyes/peridot) | [![Amber](eyes/amber.png)](eyes/amber) | [![Blue Topaz](eyes/topaz.png)](eyes/topaz) | [![Amethyst](eyes/amethyst.png)](eyes/amethyst) | [![Demon](eyes/demon.png)](eyes/demon) | [![Stoner](eyes/stoner.png)](eyes/stoner) |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| [Peridot](eyes/peridot) | [Amber](eyes/amber) | [Blue Topaz](eyes/topaz) | [Amethyst](eyes/amethyst) | [Demon](eyes/demon) | [Stoner](eyes/stoner) |
+
+A picture opens the set's artwork. The pictures are drawn by the desktop preview, which draws as the firmware does.
+
 ## Make your own eyes
 
 An eye set is a folder with three to six pictures and an `eye.json`, and no code. An AI agent that can make pictures and run
@@ -297,7 +307,8 @@ A short freeze with a clean picture is something else: the left eye shares its p
 | [eyes/](eyes) | Eye sets: artwork and settings, one folder each |
 | [enclosure/](enclosure) | Mounts for a printed figure, and the guide to use them |
 | [tools/eye-preview/](tools/eye-preview) | The desktop preview |
-| [tools/pack_eye.mjs](tools/pack_eye.mjs) | Packs eye sets, for the device or to build in |
+| [tools/pack_eye.mjs](tools/pack_eye.mjs) | Packs eye sets, for the device or to build in, with the pictures above |
+| [tools/preview_png.mjs](tools/preview_png.mjs) | Draws those pictures |
 | [tools/make_catalog.mjs](tools/make_catalog.mjs) | Makes an online catalog of eye sets |
 | [docs/EYE_SETS.md](docs/EYE_SETS.md) | How an eye is made up, and the artwork's layout |
 | [docs/PLAN.md](docs/PLAN.md) | Plan, milestones and open questions |
