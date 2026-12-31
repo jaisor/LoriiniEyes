@@ -53,10 +53,11 @@ Loriini Base's I2C bus. Also not to be used on this board: 0, 3, 45, 46 (boot st
 
 ### Enclosure
 
-[enclosure/](enclosure) has printable mounts for the displays, their lenses and the microphones, to put into a figure
-of any shape: STEP files, a script that checks a finished model, and a
+[enclosure/](enclosure) has printable mounts for the displays, their lenses, the microphones, the ESP32-S3's strip board and
+a USB-C socket, to put into a figure of any shape: STEP files, a script that checks a finished model, and a
 [guide](enclosure/LORIINI_EYES_FIT_GUIDE.md) written for an AI agent that designs one. The lens, the left display and
-its clip were printed and fit; the microphone slots are only checked on the model.
+its clip were printed and fit; the microphone slots, the board posts and the USB mount are
+only checked on the model.
 
 ## Build and flash
 

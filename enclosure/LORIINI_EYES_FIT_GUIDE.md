@@ -2,7 +2,7 @@
 
 Instructions for an agent that designs a new 3D-printed figure (an animal, a robot, anything with two eyes) that takes the LoriiniEyes electronics.
 
-**The lenses, the displays and the microphones must fit exactly as described here. Everything else is free:** the shape, the style, where the ESP32-S3 goes and how the figure is closed.
+**The lenses, the displays, the microphones, the strip board and the USB socket must fit exactly as described here. Everything else is free:** the shape, the style, where the board and the USB socket go and how the figure is closed.
 
 You do not need to redesign the mounts. They are solids in `step/`: place them, add some, cut others, then run `check_model.py`.
 
@@ -17,12 +17,14 @@ You do not need to redesign the mounts. They are solids in `step/`: place them, 
 | Spring clip: printed, `stl/eye_spring_clip.stl` | 2 | fits the groove in the socket |
 | Microphone: INMP441 module, round, **without header pins** (wires soldered on) | 2 | 14.2 × 13.8, board 1.0 thick, 1.7 with the chip |
 | ESP32-S3 DevKitC-1 (N16R8), 2 × 22 pins | 1 | allow 28 × 70, and 8 high if soldered or 15 in sockets |
+| Strip board, one snapped-off quarter of an 88.9 × 96.5 board, 19 rows of holes (optional) | 1 | 44.45 × 48.26, 1.6 thick |
+| USB-C panel socket, snap-in, on a 150 mm cable with 4 wires (optional) | 1 | face 16 × 9, 15 deep; body behind the face 11.5 × 5.5, 15.4 wide over its two push tabs |
 
 How an eye goes together, all from behind: lens (dome first), display (glass against the lens), clip. The clip springs into a groove and presses the display and the lens against a 45° seat. No glue or screws.
 
 ## 2. The files
 
-All in millimetres. Every eye file shares one frame and every microphone file shares another, so one placement per eye and one per microphone positions everything.
+All in millimetres. The files for the eye share one frame, and so do those for the microphone, the USB socket and the strip board. One placement per eye, per microphone, for the USB socket and for the board positions everything.
 
 | File in `step/` | What to do with it |
 |---|---|
@@ -32,14 +34,19 @@ All in millimetres. Every eye file shares one frame and every microphone file sh
 | `mic_slot_add` | **Add**, trimmed to the outer shape like the eye block |
 | `mic_slot_cut` | **Cut**, after all additions. Slot, sound hole, opening for the chip and wires |
 | `mic_slot_stop_add` | **Add to the other half**, trimmed the same way. Closes the slot |
-| `ref_lens`, `ref_display`, `ref_mic` | The real parts, in their seated position. For checks and pictures only |
+| `usb_exit_add` | **Add**, without trimming. Pad with a flat face for the USB mount, at the back of the head |
+| `usb_exit_cut` | **Cut**, after all additions. Square exit, the pocket behind its ledge, and room for the mount's lip |
+| `usb_mount` | Printed on its own (`stl/usb_mount.stl`). Snaps into the exit, and the USB-C socket snaps into it |
+| `board_posts_add` | **Add**, trimmed to the outer shape. Four posts for the strip board, too long at the back on purpose |
+| `board_posts_cut` | **Cut**, after all additions. Screw holes in the posts |
+| `ref_lens`, `ref_display`, `ref_mic`, `ref_strip_board` | The real parts, in their seated position. For checks and pictures only |
 | `eye_spring_clip` | The clip, as it is printed. Do not change it |
 | `eye_assembly`, `mic_assembly` | Everything in place, to look at |
-| `eye_socket_test`, `mic_slot_test` | Small test prints (also in `stl/`) |
+| `eye_socket_test`, `mic_slot_test`, `usb_exit_test`, `board_posts_test` | Small test prints (also in `stl/`) |
 
 Also here: `check_model.py` (the fit check), `build_compat_parts.py` (source of the STEP files, with every dimension), and `example/` (a complete worked example that passes the check).
 
-## 3. The two frames
+## 3. The four frames
 
 **Eye frame**
 - Origin: on the eye's axis, at the ledge in front of the display board.
@@ -53,7 +60,17 @@ Also here: `check_model.py` (the fit check), `build_compat_parts.py` (source of 
 - **Z**: out through the wall, the direction the microphone listens.
 - **Y** = Z × X.
 
-Both frames are right-handed. Use rotation and translation only: **never scale or mirror these solids.** If the figure is resized, resize it first and place the mounts afterwards. For the second eye, make a second placement instead of a mirror copy.
+**USB frame**
+- Origin: in the middle of the square exit, on the inner face of its ledge. The flat outer face is at Z = 5.
+- **Z**: out of the head, the direction the cable leaves.
+- **Y**: up. **X** = Y × Z: the wide side of the USB socket lies along X.
+
+**Board frame**
+- Origin: in the middle of the four posts, on their ends, where the back of the strip board rests.
+- **Z**: from the posts to the board, so the ESP32-S3 is on the +Z side.
+- **X**: along the ESP32-S3 (posts 44.2 mm apart). **Y** = Z × X (posts 39.2 mm apart).
+
+All four frames are right-handed. Use rotation and translation only: **never scale or mirror these solids.** If the figure is resized, resize it first and place the mounts afterwards. For the second eye, make a second placement instead of a mirror copy.
 
 "Left" and "right" are the figure's own sides. Its left eye is on the viewer's right.
 
@@ -79,26 +96,67 @@ Both frames are right-handed. Use rotation and translation only: **never scale o
 **ESP32-S3 (free)**
 - Anywhere in the head, body or base: 28 × 70 mm, and 8 mm high (wires soldered) or 15 mm (in sockets).
 - Leave at least 3 mm under the board for wires and solder, and a way for wires from the eyes and microphones: a hole of about 12 mm if the board is in another part.
-- Leave a way out for the USB cable at the short edge with the connectors, with about 20 mm for the plug. The antenna is at the other short edge: keep metal away from it.
-- Mounting on the strip board used in the cat (44.45 × 60.96 × 1.6 mm): four posts, 39.5 × 48.3 mm apart, 5 mm diameter, with 1.7 mm holes 8 mm deep for M2 × 8 screws. This spacing was measured from photos: check it on the real board.
+- The antenna is at the short edge opposite the USB connectors: keep metal away from it.
+- Power comes in one of two ways. Either a cable plugged into the board: leave a way out at the edge with the connectors, with about 20 mm for the plug. Or the USB-C panel socket, wired to the board's 5V and GND pins: see below.
+
+**Strip board under the ESP32-S3: four posts**
+- Use `board_posts_add` and `board_posts_cut`. Posts: **44.2 × 39.2 mm** between centres, 5 mm diameter. Holes: 1.7 mm, 8 mm deep, for M2 × 8 screws. This comes from the real board, where the far edges of its 2.2 mm holes are 46.4 and 41.4 mm apart. An older version of this guide gave 48.3 × 39.5 mm, which is wrong.
+- Put the ends of the posts at least 5 mm in front of the wall everywhere under the board, for wires and pin ends. More is better, but long posts break more easily.
+- Every post must reach the wall. If one ends in the air or over the USB exit, move the board.
+- A fillet of about 1 mm where the posts meet the wall makes them stronger. It must not reach the board.
+- The board has 19 rows of holes and the ESP32-S3 has 22 rows of pins, so three rows hang over its ends. Put **one row over the antenna end and two over the USB end**:
+
+  | Row, from the antenna | Pins | Where |
+  |---|---|---|
+  | 1 | 3V3, GND | over the edge |
+  | 2 to 20 | the second 3V3 and every GPIO the firmware uses | on the board |
+  | 21, 22 | 5V and GND, GND and GND | over the edge, with a header for the USB cable |
+
+- **No GND pin is on the board this way.** Run a jumper from an overhanging GND pin to one power rail. The other rail gets 3.3V, from the 3V3 pin in row 2 or a jumper from row 1. The displays and the microphones all take their power from these two rails.
+- Do not put row 1 on the board instead: GPIO 14, the reset of both displays, would then hang over the USB end.
+- Leave room for the plugs on the overhanging pins: a jumper plug needs about 17 mm along the pin.
+
+**USB-C socket: the cutout in the back of the head**
+
+The socket does not go into the head directly. The head has a square exit with a ledge, `usb_mount` snaps into the exit from outside, and the socket snaps into the mount. A socket of another size then needs a new mount only, not a new head.
+
+- Use `usb_exit_add` (not trimmed) and `usb_exit_cut`. Choose a spot low on the back of the head or in the base, away from the parting face and the posts.
+- On a curved surface, put the origin **5 mm** under the surface, with Z square to it. The middle of the pad is then level with the surface and its edges stand out a little. That is intended, because the mount's lip needs a flat face.
+- What the cut makes, if you model it yourself:
+
+  | Part | Size (mm) | Z (mm) |
+  |---|---|---|
+  | Square exit | 23.0 × 23.0, corner radius 5.5 | 0 to 5 |
+  | Pocket behind the ledge | 31.0 × 31.0, corner radius 5.5 | -14 to 0 |
+  | Flat face for the lip | at least 28 × 28 | 5 |
+
+- The ledge is exactly **5.0 mm** thick between the pocket and the flat face. The mount's arms catch behind it, so a thicker or thinner one does not lock.
+- The pocket must open into the hollow head. The mount fills it to Z = -13. Keep Z -13 to -30 free for the wires.
+- The mount goes in with its "this side up" notch towards +Y. The notch is at the inner end.
+- For an exit that faces upwards or sideways, turn the frame round Z as you like: the exit is square.
+
+**USB-C socket: the mount**
+- `usb_mount` fits a socket with the sizes in section 1. Its opening is **14.0 × 5.8 mm** in a panel **1.5 mm** thick, with a channel 18.6 wide and 6.2 mm high behind it, which keeps the socket from tilting. The push tabs squeeze in 0.7 mm a side and then press against the back edge of the opening.
+- Sockets of this kind differ. Ask the user to measure theirs behind the face: thickness, width without the tabs, and width over the tabs. If they differ from section 1, change `usb_mount()` in `build_compat_parts.py`: opening 0.3 mm higher than the body and 1.4 mm narrower than the width over the tabs, channel 0.7 mm higher than the body.
+- Do not lengthen the arms. They end **0.65 mm** short of the ledge because supports leave it rough, and they are thicker at the base (1.7 mm, down to 1.0 mm at the tip) so that they do not snap off.
 
 ## 5. Steps
 
-1. **Ask the user** only what you cannot decide: what the figure is, its rough size, and where the board and the USB cable should go. A head of about 125 mm wide fits comfortably; under about 100 mm is hard.
+1. **Ask the user** only what you cannot decide: what the figure is, its rough size, and where the board and the USB cable or socket should go. A head of about 125 mm wide fits comfortably; under about 100 mm is hard.
 2. **Make the outer shape as a full solid** and keep a copy: it trims the blocks in step 5.
 3. **Hollow it** (walls about 3 mm) and **split it** into two halves behind the eyes.
-4. **Choose the placements:** an origin and two directions for each eye and microphone. Write them to a JSON file as `check_model.py` describes.
-5. **Add:** for each eye, `eye_socket_add` ∩ outer shape, joined to the half with the sockets. The same for `mic_slot_add`, and for `mic_slot_stop_add` on the other half.
-6. **Cut:** `eye_socket_cut` and `mic_slot_cut`. All cuts come after all additions, or one eye's block fills the other's socket.
-7. **Add the rest:** board mount, cable ways, pins or screws to hold the halves together.
+4. **Choose the placements:** an origin and two directions for each eye and microphone, for the USB exit and for the strip board. Write those of the eyes and microphones to a JSON file as `check_model.py` describes.
+5. **Add:** for each eye, `eye_socket_add` ∩ outer shape, joined to the half with the sockets. The same for `mic_slot_add`, and for `mic_slot_stop_add` on the other half. For the back: `usb_exit_add` as it is, and `board_posts_add` ∩ outer shape.
+6. **Cut:** `eye_socket_cut`, `mic_slot_cut`, `usb_exit_cut` and `board_posts_cut`. All cuts come after all additions, or one eye's block fills the other's socket.
+7. **Add the rest:** cable ways, pins or screws to hold the halves together.
 8. **Run the check** and fix the placements until it says `ALL PASS`:
 
    ```
    pip install build123d trimesh manifold3d rtree
    python check_model.py face.stl placements.json back.stl
    ```
-   It reads STL and STEP, with both halves in their closed position. Run it again after every change, and on the final files.
-9. **Export** the parts, plus `stl/eye_spring_clip.stl` (two needed).
+   It reads STL and STEP, with both halves in their closed position. It checks the eyes and the microphones only. For the rest, place `usb_mount`, `ref_strip_board` and a 28 × 70 × 15 mm box for the ESP32-S3, and check that they overlap neither the figure nor each other. The middle of that box is 1.27 mm from the board's middle, towards the USB end. Run it again after every change, and on the final files.
+9. **Export** the parts, plus `stl/eye_spring_clip.stl` (two needed) and `stl/usb_mount.stl` (one).
 
 If a check fails, move the eye or change the figure. Do not change the seat, groove, clip or slot: those sizes are the ones that were printed.
 
@@ -125,9 +183,11 @@ Microphone frame:
 
 ## 7. Printing and assembly
 
-- **Print the test pieces first** when the printer, material or settings are new: `stl/eye_socket_test.stl` with one clip, and `stl/mic_slot_test.stl`. Try the real parts in them before printing the head.
+- **Print the test pieces first** when the printer, material or settings are new: `stl/eye_socket_test.stl` with one clip, `stl/mic_slot_test.stl`, `stl/usb_exit_test.stl` with `stl/usb_mount.stl`, and `stl/board_posts_test.stl`. Try the real parts in them before printing the head.
 - **Clip:** flat, as saved, with the three pads up. PETG rather than PLA, which slowly loses its spring. 4 or more walls, no supports.
 - **Halves:** supports inside the sockets and pin pockets, removed completely from the seat and the groove.
+- **USB mount:** as saved, with the inner end on the bed and supports under the lip only. PETG, as its arms bend. Clean the underside of the ledge in the head before it goes in.
+- **USB socket:** feed its wires through the exit and the mount, snap the mount into the head, then the socket into the mount, and solder or plug the wires in last.
 - **Eye:** lens in with the dome first, display with its pins at the bottom, then the clip with its gap over the pins and its pads towards the display. Squeeze the clip with pliers in its two holes and let go in the groove.
 - **Microphone:** solder the wires from the chip side, trim the solder on the flat side to under 1 mm, and slide the board in from the parting face with the chip facing inwards.
 - **Alignment pins** between halves, if used: 0.1 mm smaller than the hole across the flats, both measured on the model. In print, no gap was too tight, 0.2 mm too loose and 0.1 mm right.
@@ -139,8 +199,9 @@ The firmware expects the display pins at the bottom. If a design needs them else
 ## 8. What has been proven
 
 - **Printed and confirmed in the first figure, a cat that is not in this repository:** lens, left display, spring clip and the alignment pins with a 0.1 mm gap fit.
-- **Checked on the model only, not yet confirmed in print:** the right eye, the microphone slots, the microphone stop on the other half and the board posts.
-- **The example head** passes the check but has not been printed.
+- **Checked on the model only, not yet confirmed in print:** the right eye, the microphone slots, the microphone stop on the other half, the board posts, the USB exit and the USB mount with its 14.0 × 5.8 mm opening.
+- **Printed or measured and found wrong, corrected above:** posts 48.3 × 39.5 mm apart did not match the board, a 14.5 × 7.5 mm USB opening left the socket loose, and spring arms that ended close to their ledge caught on what the supports left behind and did not lock.
+- **The example head** passes the check, and the USB mount, the socket, the board and the ESP32-S3 fit in it without touching. It has not been printed.
 
 Do not tell the user that something fits in print unless they have confirmed it. When a print shows a problem, correct `build_compat_parts.py`, rebuild the STEP files and update this list.
 

@@ -1,4 +1,4 @@
-"""Worked example: a plain capsule-shaped head that takes the lenses, displays, clips and microphones.
+"""Worked example: a plain capsule-shaped head that takes the lenses, displays, clips, microphones, USB-C socket and strip board.
 Run it, then:  python ../check_model.py example_front.step example_placements.json example_back.step
 Head axes: X = front, Y = up, Z = the viewer's left. The parting face is X = 0."""
 import json
@@ -8,7 +8,7 @@ import numpy as np
 from build123d import *
 
 HERE = Path(__file__).parent
-kit = lambda n: import_step(str(HERE.parent / 'step' / f'{n}.step')).solids()[0]
+kit = lambda n: (lambda s: s[0] if len(s) == 1 else s[0] + s[1:])(import_step(str(HERE.parent / 'step' / f'{n}.step')).solids())
 
 R, HALF, WALL = 62, 14, 3.2                      # radius, half the length of the straight part, wall
 capsule = lambda r: Cylinder(r, 2 * HALF) + Pos(0, 0, HALF) * Sphere(r) + Pos(0, 0, -HALF) * Sphere(r)
@@ -37,6 +37,12 @@ for side, name in ((-1, 'left'), (1, 'right')):  # the figure's own left and rig
     front = front + ((L * kit('mic_slot_add')) & outer); cuts.append(L * kit('mic_slot_cut'))
     back = back + ((L * kit('mic_slot_stop_add')) & outer)
 for c in cuts: front = front - c                 # all cuts after all additions
+
+a = radians(30)                                  # USB socket: low on the back, facing 30 degrees down, the pad's face level with the surface
+out = np.array([-cos(a), -sin(a), 0]); USB = place(out * (R - 5), out, (0, 0, 1))
+BOARD = place((-30, 22, 0), (1, 0, 0), (0, 0, 1))   # strip board: above it, parts towards the face
+back = back + USB * kit('usb_exit_add') + ((BOARD * kit('board_posts_add')) & outer)
+back = back - USB * kit('usb_exit_cut') - BOARD * kit('board_posts_cut')
 
 assert len(front.solids()) == len(back.solids()) == 1 and front.is_valid and back.is_valid
 (HERE / 'example_placements.json').write_text(json.dumps(places, indent=1))

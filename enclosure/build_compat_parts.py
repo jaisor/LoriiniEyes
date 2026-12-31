@@ -1,6 +1,8 @@
 """Build the STEP files of the LoriiniEyes mounting kit.   pip install build123d ;  python build_compat_parts.py
 
 Eye frame: origin on the eye's axis, Z = towards the viewer, X = up, Y = Z x X (sideways). Z = 0 is the ledge in front of the display board.
+USB frame: middle of the exit, on the inner face of its ledge, Z = outwards, Y = up. The head's outer face is at Z = 5.
+Board frame: middle of the four posts, on their ends, where the back of the strip board rests. Z = from the posts to the board, X = along the board (44.2 mm).
 Mic frame: X = from the parting face into the slot, Z = outwards through the wall, Y = Z x X. Z = 0 is the flat (sound hole) side of the board.
 All sizes in mm. The numbers are those of the cat, where the lens, display and clip were printed and fit."""
 from math import cos, sin, tan, radians, sqrt, asin
@@ -134,9 +136,66 @@ def mic():
     return Pos(S, 0, 0) * Compound(label='mic', children=[b, chip])
 
 
+# ---------- USB-C socket in the back of the head ----------
+EXIT, FACE, DEEP = 11.5, 5.0, -13.0             # half the square exit, outer face above the ledge, inner end of the mount
+
+def rrect(hx, hy, r, z0, z1): return extrude(Plane.XY.offset(z0) * RectangleRounded(2 * hx, 2 * hy, r), z1 - z0)
+
+def prism(pts, hx):
+    """An outline in (Y, Z), hx either side of X = 0."""
+    return extrude(Plane.YZ * make_face(Polyline(*pts, close=True)), hx, both=True)
+
+def usb_exit_add():
+    """Pad with a flat outer face and the walls of the pocket behind it. Not trimmed to the outer shape: it may stand out a little."""
+    return rrect(18.5, 18.5, 9.0, -12, FACE)
+
+def usb_exit_cut(out=25.0):
+    """The square exit, the pocket behind its ledge, and room for the mount's lip where the head is higher than the pad."""
+    return rrect(EXIT, EXIT, 5.5, -.01, FACE + .01) + rrect(15.5, 15.5, 5.5, -14, 0) + rrect(15.0, 15.0, 8.5, FACE, out)
+
+def usb_mount():
+    """Goes in from outside: its lip rests on the pad and two arms spring out behind the ledge. The socket snaps into its opening."""
+    b, y0, z0 = EXIT - .15, 6.6, DEEP
+    lip = rrect(EXIT + 1.9, EXIT + 1.9, 7.4, FACE + .08, FACE + 1.2)
+    m = rrect(b, b, 5.35, z0, FACE + 1.2) + chamfer(lip.edges().group_by(Axis.Z)[-1], .5)
+    base = [(y0 + 1.2 + (EXIT + 1 - y0 - 1.2) * k * 6 / (-.65 - .9 - z0) + .5 * (1 - k) ** 2, z0 + 6 * k) for k in [i / 8 for i in range(9)]]
+    tip = EXIT + 1                                # reaches 1 mm behind the ledge, ends 0.65 mm below it
+    arm = [(y0 - .5, z0), *base, (tip, -1.55), (tip, -.65), (tip - 1.1, -.65), (y0, z0 + 1.6), (y0 - .5, z0 + 1.6)]
+    room = [(y0, -30), (30, -30), (30, 1.4), (b, 1.4), (y0, 1.4 - (b - y0))]
+    for s in (1, -1): m = m - prism([(s * y, z) for y, z in room], 20)
+    for s in (1, -1): m = m + prism([(s * y, z) for y, z in arm], 6)
+    m = m - rrect(8.5, 5, 4.99, 4.2, 20) - rrect(7, 2.9, .3, 2.6, 5)                       # recess for the socket's face, 14 x 5.8 opening in 1.5 mm
+    m = m - loft([Plane.XY.offset(.4) * RectangleRounded(18.6, 6.2, 1), Plane.XY.offset(2.7) * RectangleRounded(14, 5.8, .3)]) - rrect(9.3, 3.1, 1, -30, .4)
+    return m - box(-.8, .8, 2.6, y0 - .5, z0 - 1, z0 + .8)                                 # notch: this side up
+
+def usb_exit_test(): return Rot(180, 0, 0) * (usb_exit_add() - usb_exit_cut())              # flat face on the print bed
+
+
+# ---------- strip board under the ESP32-S3 ----------
+POSTS = [(x, y) for x in (-22.1, 22.1) for y in (-19.6, 19.6)]   # measured on the real board: 44.2 x 39.2 mm
+
+def posts_add(length=30.0):
+    """Four posts. Too long at the back on purpose: trim them to the model's outer shape."""
+    p = [cyl(2.5, -length, 0, *q) for q in POSTS]; return p[0] + p[1:]
+
+def posts_cut():
+    """Pilot holes for M2 x 8 screws, with a small countersink."""
+    p = [Pos(*q, 0) * (cyl(.85, -8, .1) + Pos(0, 0, -.2) * Cone(.85, 1.35, .5)) for q in POSTS]; return p[0] + p[1:]
+
+def posts_test():
+    f = box(-25, 25, -22.5, 22.5, -7, -5) - box(-16, 16, -13.5, 13.5, -8, 0); return (f + posts_add(6)) - posts_cut()
+
+def strip_board():
+    b = box(-24.13, 24.13, -22.225, 22.225, 0, 1.6)
+    for q in POSTS: b = b - cyl(1.1, -1, 3, *q)
+    return b
+
+
 CLIP_IN_EYE = Location(Plane(origin=(0, 0, CLIP_Z), x_dir=(0, -1, 0), z_dir=(0, 0, 1)))   # the clip's gap goes down, over the pins
 PARTS = dict(eye_socket_add=socket_add, eye_socket_cut=socket_cut, eye_insertion_path=insertion_path, eye_socket_test=socket_test,
              eye_spring_clip=clip, mic_slot_add=mic_add, mic_slot_cut=mic_cut, mic_slot_stop_add=mic_stop_add, mic_slot_test=mic_test,
+             usb_exit_add=usb_exit_add, usb_exit_cut=usb_exit_cut, usb_mount=usb_mount, usb_exit_test=usb_exit_test,
+             board_posts_add=posts_add, board_posts_cut=posts_cut, board_posts_test=posts_test, ref_strip_board=strip_board,
              ref_lens=lens, ref_display=display, ref_mic=mic)
 
 def one(p):
