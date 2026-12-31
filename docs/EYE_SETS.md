@@ -103,7 +103,8 @@ and add it to `board_build.embed_files` (platformio.ini) and to [src/sets/BuiltI
   framebuffers. Each eye has a task on a core of its own.
 - 33 frames a second. When nothing moves, nothing is drawn, and otherwise only the rows that can change are sent.
 - When and where to look, and when to blink, is in the firmware
-  ([src/eyes/EyeMotion.cpp](../src/eyes/EyeMotion.cpp)). A set only sets limits, and never contains code.
+  ([src/eyes/EyeMotion.cpp](../src/eyes/EyeMotion.cpp)), as is falling asleep
+  ([src/eyes/EyeSleep.cpp](../src/eyes/EyeSleep.cpp)). A set only sets limits, and never contains code.
 
 ## The catalog
 

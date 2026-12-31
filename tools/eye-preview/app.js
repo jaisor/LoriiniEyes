@@ -1,5 +1,6 @@
 // The preview page: loads a set, moves the eyes and shows them at 30 frames a second, the displays' target.
 import { SIZE, buildEye, drawEye } from "./eye.js";
+import { EyeSleep } from "./sleep.js";
 
 const FRAME_MS = 1000 / 30;
 const $ = (id) => document.getElementById(id);
@@ -65,10 +66,13 @@ let clock = 0;                                    // Animation time, ms
 const blinks = [null, null];                      // Per eye: { start, close, hold, open }
 let move = { fromX: 0, fromY: 0, x: 0, y: 0, start: 0, ms: 1 };
 let nextMove = 800, nextBlink = 2500, pupilTarget = 35;
+const sleep = new EyeSleep();
+const sleepHabits = { enabled: false, quiet: 0, wakeBySound: false };   // The buttons only
 
 function blink(which, slow) {
   const times = slow ? { close: 600, hold: 250, open: 750 } : { close: random(80, 120), hold: random(40, 80), open: random(120, 200) };
-  for (const i of which) blinks[i] = { start: clock, ...times };
+  const heavy = 1 + 3 * sleep.drowsiness;         // Slower, the sleepier
+  for (const i of which) blinks[i] = { start: clock, close: times.close * heavy, hold: times.hold * heavy, open: times.open * heavy };
 }
 
 function blinkAmount(i) {
@@ -83,6 +87,9 @@ function blinkAmount(i) {
 }
 
 function lookAround() {
+  if (sleep.stage === "asleep") {
+    nextMove = nextBlink = clock + 1500;
+  }
   if (clock >= nextMove) {
     const { x: rx, y: ry } = eye.config.gaze;
     const small = Math.random() < 0.35;           // A small shift, or a jump to somewhere else
@@ -93,17 +100,17 @@ function lookAround() {
       fromX: +$("x").value, fromY: +$("y").value, start: clock,
       x: Math.max(-rx, Math.min(rx, x)), y: Math.max(-ry, Math.min(ry, y)),
     };
-    move.ms = 50 + 2.5 * Math.hypot(move.x - move.fromX, move.y - move.fromY);
-    nextMove = clock + move.ms + (small ? random(200, 700) : random(500, 2600));
+    move.ms = (50 + 2.5 * Math.hypot(move.x - move.fromX, move.y - move.fromY)) * (1 + 2 * sleep.drowsiness);
+    nextMove = clock + move.ms + (small ? random(200, 700) : random(500, 2600)) * (1 + 2 * sleep.drowsiness);
     if (!small) pupilTarget = random(15, 75);
   }
   const t = ease(Math.min(1, (clock - move.start) / move.ms));
   $("x").value = move.fromX + (move.x - move.fromX) * t;
   $("y").value = move.fromY + (move.y - move.fromY) * t;
-  pupil += (pupilTarget - pupil) * 0.04;
+  pupil += (pupilTarget + (15 - pupilTarget) * sleep.drowsiness - pupil) * 0.04;
   $("pupil").value = pupil;
-  if (clock >= nextBlink) {
-    blink([0, 1], Math.random() < 0.12);
+  if (clock >= nextBlink && sleep.stage !== "waking") {
+    blink([0, 1], sleep.stage === "awake" && Math.random() < 0.12);
     nextBlink = clock + random(3000, 9000);
   }
 }
@@ -126,15 +133,18 @@ function show(target) {
 function draw() {
   const v = Object.fromEntries(sliders.map((id) => [id, +$(id).value]));
   for (const id of sliders) $(id).nextElementSibling.textContent = v[id];
+  const { lid, roll } = sleep, { x: gazeX, y: gazeY } = eye.config.gaze;
+  const x = v.x * (1 - 0.7 * roll), y = v.y + (-gazeY - v.y) * roll;
   let outside = 0;
   for (let i = 0; i < 2; i++) {
     const closing = blinkAmount(i);
     // Looking down lowers the upper lid
-    const rest = v.upper / 100 + ($("follow").checked ? Math.max(0, v.y / eye.config.gaze.y) * eye.config.lids.follow : 0);
-    let upper = rest + (1 - rest) * closing;
-    let lower = v.lower / 100 + (1 - v.lower / 100) * closing;
+    const rest = v.upper / 100 + ($("follow").checked ? Math.max(0, y / gazeY) * eye.config.lids.follow : 0);
+    const add = (...parts) => 1 - parts.reduce((left, part) => left * (1 - part), 1);   // Each of what's left
+    let upper = add(rest, lid, closing);
+    let lower = add(v.lower / 100, lid * lid, closing);
     if ($("steps").checked) [upper, lower] = [upper, lower].map((a) => Math.round(a * 4) / 4);
-    outside += drawEye(eye, { x: v.x, y: v.y, upper, lower, pupil: v.pupil / 100 }, i === 1, frame, { flat: $("flat").checked, glare: v.glare });
+    outside += drawEye(eye, { x, y, upper, lower, pupil: v.pupil / 100 }, i === 1, frame, { flat: $("flat").checked, glare: v.glare });
     show(canvases[i]);
   }
   const space = 0x9e0000;
@@ -148,6 +158,7 @@ function tick(now) {
   if (!eye || now - last < FRAME_MS - 2) return;
   clock += Math.min(100, now - last) * ($("slow").checked ? 0.25 : 1);
   last = now;
+  sleep.update(sleepHabits, false, clock);
   if ($("alive").checked) lookAround();
   draw();
 }
@@ -156,6 +167,9 @@ function tick(now) {
 
 $("blink").onclick = () => blink([0, 1], false);
 $("slowBlink").onclick = () => blink([0, 1], true);
+$("sleep").onclick = () => sleep.fallAsleep(true, clock);
+$("wake").onclick = () => sleep.wake(false, clock);
+$("noise").onclick = () => sleep.wake(true, clock);
 $("winkViewerLeft").onclick = () => blink([0], false);
 $("winkViewerRight").onclick = () => blink([1], false);
 for (const id of ["x", "y", "pupil"]) $(id).oninput = () => ($("alive").checked = false);

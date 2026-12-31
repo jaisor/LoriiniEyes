@@ -14,16 +14,19 @@ static const struct { const char *name; float x, y; } PLACES[] = {
 CControl::CControl(CDisplays &displays, CEyeSets &sets, CMicrophones &microphones)
     : displays(displays), sets(sets), microphones(microphones) {
   microphones.onSound([this](const sound_t &sound) { react(sound); });
+  microphones.onLevel([this](float db) { this->displays.hear(db); });
 }
 
 static float randomIn(float lo, float hi) { return lo + (esp_random() >> 8) / 16777216.0f * (hi - lo); }
 
 // In the microphones' task
 void CControl::react(const sound_t &sound) {
+  if (!microphones.isReacting()) return;
   eye_request_t r = { sound.loud ? EyeAction::STARTLE : EyeAction::GLANCE };
   r.x = sound.located ? sound.side : 0;
   r.y = randomIn(-0.15f, 0.15f);
   r.ms = sound.loud ? 1600 : (uint32_t)randomIn(900, 2200);
+  r.sound = true;
   displays.ask(r);
 }
 
@@ -37,6 +40,20 @@ void CControl::lookAt(uint8_t index) {
 // Something else may have taken over since. The displays need a moment to take a request.
 uint8_t CControl::getPlace() const {
   return displays.isSteered() || millis() - tsPlace < 500 ? place.load() : 0;
+}
+
+static const char* sleepName(SleepStage stage) {
+  switch (stage) {
+    case SleepStage::DROWSY: return "falling asleep";
+    case SleepStage::ASLEEP: return "asleep";
+    case SleepStage::WAKING: return "waking up";
+    default: return "awake";
+  }
+}
+
+bool CControl::isSleeping() const {
+  const SleepStage stage = displays.getSleepStage();
+  return stage == SleepStage::DROWSY || stage == SleepStage::ASLEEP;
 }
 
 // Numbers from outside: NaN isn't one
@@ -118,6 +135,8 @@ void CControl::webSetup(AsyncWebServer &server) {
     r.ms = 1600;
     ask(request, r);
   });
+  on("/api/eyes/sleep", HTTP_POST, [ask](AsyncWebServerRequest *request) { ask(request, { EyeAction::SLEEP }); });
+  on("/api/eyes/wake", HTTP_POST, [ask](AsyncWebServerRequest *request) { ask(request, { EyeAction::WAKE }); });
 
   // Eye sets
   on("/api/eyes/sets/select", HTTP_POST, [this](AsyncWebServerRequest *request) {
@@ -166,6 +185,7 @@ void CControl::statusJson(JsonObject json) {
   eyes["set"] = sets.getActive();
   eyes["steered"] = displays.isSteered();
   eyes["look"] = PLACES[getPlace()].name;
+  eyes["sleep"] = sleepName(displays.getSleepStage());
 }
 
 // Two eyes to point at. The buttons are where the viewer sees the eyes: the device's left is on the right.
@@ -182,6 +202,10 @@ static const char htmlDashboard[] PROGMEM = R"=====(
           <button type="button" data-ask="wink?eye=right">Wink right</button>
           <button type="button" data-ask="blink">Blink</button>
           <button type="button" data-ask="wink?eye=left">Wink left</button>
+        </div>
+        <div role="group">
+          <button type="button" class="secondary" data-ask="sleep">Fall asleep</button>
+          <button type="button" class="secondary" data-ask="wake">Wake up</button>
         </div>
         <small>Point at where the eyes should look; they go back to looking around after a few seconds. Left and right
         are the device's own.</small>
@@ -338,13 +362,32 @@ static const char htmlEyes[] PROGMEM = R"=====(
       this.value = "";
     };
     update();
+
+    const quiet = document.querySelector("input[name=sleepQuietness]");
+    function showQuiet() {   // As sleep_habits_t::isTooLoud()
+      $("sleepQuietness_value").textContent = +quiet.value ? "Sounds from " + Math.ceil(90 - quiet.value / 2) + " dB keep them awake" : "Off";
+    }
+    quiet.addEventListener("input", showQuiet);
+    showQuiet();
   });
 </script>
 )=====";
 
+// The settings that need them. Hidden rather than left out: the form still sends them, and a switch that's missing
+// would count as off.
+static const char htmlNoMicrophones[] PROGMEM = R"=====(
+<style>
+  label:has([name=sleepQuietness]), label:has([name=sleepWakeDb]),
+  label:has([name=sleepWake]), label:has([name=sleepWake]) + small { display: none; }
+</style>
+)=====";
+
 std::vector<web_page_t> CControl::webPages() {
   return {
-    { "eyes", "Eyes \xF0\x9F\x91\x80", [](CWebPage &page) { page.printStatic(htmlEyes); } },
+    { "eyes", "Eyes \xF0\x9F\x91\x80", [this](CWebPage &page) {
+      page.printStatic(htmlEyes);
+      if (!microphones.isOn()) page.printStatic(htmlNoMicrophones);
+    } },
   };
 }
 #endif
@@ -358,8 +401,9 @@ void CControl::mqttPublish(CMqtt &mqtt, bool due, bool force) {
   JsonDocument json;
   json["look"] = PLACES[getPlace()].name;
   json["eye_set"] = sets.getActive();
+  json["sleep"] = isSleeping() ? "ON" : "OFF";
   json["brightness"] = displays.getBrightness();
-  json["react_to_sound"] = microphones.isReacting() ? "ON" : "OFF";
+  if (microphones.isOn()) json["react_to_sound"] = microphones.isReacting() ? "ON" : "OFF";
   String state;
   serializeJson(json, state);
   if (!force && state == published) return;
@@ -373,6 +417,8 @@ void CControl::mqttCommand(CMqtt &mqtt, const char *command, const char *payload
     r.slow = !strcmp(payload, "slow");
   } else if (!strcmp(command, "wink") && (!strcmp(payload, "left") || !strcmp(payload, "right"))) {
     r.action = !strcmp(payload, "left") ? EyeAction::WINK_LEFT : EyeAction::WINK_RIGHT;
+  } else if (!strcmp(command, "sleep") && (!strcmp(payload, "ON") || !strcmp(payload, "OFF"))) {
+    r.action = !strcmp(payload, "ON") ? EyeAction::SLEEP : EyeAction::WAKE;
   } else if (!strcmp(command, "look")) {
     for (uint8_t i = 0; i < PLACE_COUNT; i++) {
       if (!strcasecmp(payload, PLACES[i].name)) {
@@ -403,8 +449,9 @@ void CControl::mqttCommand(CMqtt &mqtt, const char *command, const char *payload
 }
 
 void CControl::mqttEntities(std::function<void(const char *objectId)> f) {
-  for (const char *id : { "button/blink", "button/wink_left", "button/wink_right", "select/look", "select/eye_set",
-      "number/brightness", "switch/react_to_sound" }) f(id);
+  for (const char *id : { "button/blink", "button/wink_left", "button/wink_right", "select/look", "switch/sleep",
+      "select/eye_set", "number/brightness" }) f(id);
+  if (microphones.isOn()) f("switch/react_to_sound");
 }
 
 void CControl::announce(CMqtt &mqtt) {
@@ -434,6 +481,14 @@ void CControl::announce(CMqtt &mqtt) {
   }
   {
     JsonDocument doc;
+    doc["command_topic"] = mqtt.topic("command/sleep");
+    doc["state_topic"] = state;
+    doc["value_template"] = "{{ value_json.sleep }}";
+    doc["icon"] = "mdi:sleep";
+    mqtt.publishDiscovery("switch", "sleep", "Sleep", doc);
+  }
+  {
+    JsonDocument doc;
     doc["command_topic"] = config;
     doc["command_template"] = "{{ {'eyeSet': value} | tojson }}";
     doc["state_topic"] = state;
@@ -456,7 +511,7 @@ void CControl::announce(CMqtt &mqtt) {
     doc["entity_category"] = "config";
     mqtt.publishDiscovery("number", "brightness", "Brightness", doc);
   }
-  {
+  if (microphones.isOn()) {
     JsonDocument doc;
     doc["command_topic"] = config;
     doc["payload_on"] = "{\"soundReact\":true}";

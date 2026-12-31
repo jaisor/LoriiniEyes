@@ -84,8 +84,8 @@ artwork is made up.
 
 Left and right are always the device's own, as on a face: its left eye is on your right.
 
-- **Home page** - point at the drawn eyes to steer the real ones, and buttons to blink and wink. After a few seconds
-  the eyes go back to looking around.
+- **Home page** - point at the drawn eyes to steer the real ones, and buttons to blink, wink, fall asleep and
+  wake up. After a few seconds the eyes go back to looking around.
 - **⚙️ → Eyes** (`/eyes`) - the eye sets: pick one, upload or delete one, or get more from an online catalog
   ([docs/EYE_SETS.md](docs/EYE_SETS.md)). Peridot (the default), Amber, Blue Topaz, Amethyst, Demon and
   Stoner are built in. **Upload a set** takes a zip of a set's folder, artwork and `eye.json`, as the **custom** set;
@@ -97,15 +97,22 @@ Left and right are always the device's own, as on a face: its left eye is on you
   | **Glare on the eyes** | The white reflection. Turn it off when there is a lens in front of the displays. |
   | **Brightness** | Of the picture: the displays have no backlight control |
   | **Liveliness**, **Time between blinks**, **Wink now and then** | What the eyes do by themselves |
+  | **Fall asleep**, **After** | Off at first. After this many minutes awake the lids get heavy, are pulled up again a little less each time, nod off and shut; that takes about a minute. After 5 minutes asleep the displays go dark, until the eyes wake up. Steering the eyes, or having them blink or wink, starts the time over. |
+  | **Only when it's quiet** | How quiet it has to be. All the way to the left is off: sounds don't keep them awake. Further right, quieter sounds start the time over and stop them falling asleep: from 90 dB at the left down to 40 dB. Steady noise doesn't count. |
+  | **Wake up from a sound**, **How loud it has to be** | From 60 to 110 dB, as the Sound page shows it. Quieter ones they sleep through. |
   | **Test picture** | To check the wiring: which display it is, which way is up, and the colors |
   | **Catalog address** | Where to get more eye sets |
 
 - **⚙️ → Sound** (`/sound`) - what the microphones hear, and a **sensitivity slider for each**. To calibrate them, play
   something steady straight in front of the eyes and move the sliders until the difference shown is about 0. Then turn
-  both up to react to quieter sounds, or both down for only louder ones. **React to sound** turns reactions off. Sound
+  both up to react to quieter sounds, or both down for only louder ones. **React to sound** turns reactions off; sounds
+  still keep the eyes awake and wake them, which the Eyes page has settings for. Sound
   is only measured on the device, never recorded or sent anywhere.
+- **⚙️ → Device** (`/device`) - among the base's settings, **Microphones** turns them off, for eyes without any or when
+  they shouldn't listen. The Sound page, the Eyes page's settings about sound and Home Assistant's **React to sound**
+  are then gone. Changing it restarts the device.
 
-Changes work right away, without a restart.
+All other changes work right away, without a restart.
 
 ### API
 
@@ -115,24 +122,26 @@ Parameters go in the address or as a form. An error answers 400 with the reason.
 |---|---|
 | `POST /api/eyes/look?x=&y=` | Look at a point, -1 to 1 as the viewer sees it: +x right, +y down. `ms`: for how long (5000; 0 is until told otherwise). `near`: 0 to 1, how close it is. |
 | `POST /api/eyes/idle` | Look around again |
+| `POST /api/eyes/sleep`, `.../wake` | Fall asleep now, also with **Fall asleep** off, and wake up slowly. Anything else asked of them wakes them at once. `sleep` in `/api` says how far they are. |
 | `POST /api/eyes/blink`, `.../wink?eye=left`, `.../startle` | `blink?slow=1` for a slow one |
 | `GET /api/eyes/sets` | The eye sets, which one shows, and how the last change went |
 | `POST /api/eyes/sets?id=<name>` | Add a set: the `.eye` file is the body, as `application/octet-stream`. Zips are packed by the Eyes page, not the device: use `tools/pack_eye.mjs`. |
 | `POST /api/eyes/sets/select?id=`, `.../delete?id=` | |
 | `POST /api/eyes/catalog`, `GET /api/eyes/catalog` | Fetch the online catalog, then read it |
 | `POST /api/eyes/catalog/install?id=` | Download a set from it |
-| `GET /api/sound` | Levels in dB, and the last sound with its side: -1 the device's right, 1 its left |
+| `GET /api/sound` | Levels in dB, and the last sound with its side: -1 the device's right, 1 its left. Only `enabled: false` when the microphones are turned off. |
 
 ### MQTT and Home Assistant
 
-With an MQTT server set (⚙️ → MQTT), Home Assistant finds buttons to blink and wink, **Look**, **Eye set**,
-**Brightness** and **React to sound**. Under `loriini_eyes/<device id>/`:
+With an MQTT server set (⚙️ → MQTT), Home Assistant finds buttons to blink and wink, **Look**, **Sleep**,
+**Eye set**, **Brightness** and **React to sound**. Under `loriini_eyes/<device id>/`:
 
 | Topic | |
 |---|---|
-| `eyes` | State: `look`, `eye_set`, `brightness`, `react_to_sound` |
+| `eyes` | State: `look`, `sleep`, `eye_set`, `brightness`, `react_to_sound` |
 | `command/blink` | `slow` for a slow one |
 | `command/wink` | `left` or `right` |
+| `command/sleep` | `ON` to fall asleep, `OFF` to wake up |
 | `command/look` | `Around`, `Ahead`, `Left`, `Right`, `Up`, `Down`, or `{"x": 0.5, "y": 0, "ms": 3000}` |
 | `config` | Any setting, e.g. `{"eyeBright": 60, "eyeSet": "amber"}` |
 
@@ -153,7 +162,7 @@ described in the [base's README](https://github.com/jaisor/LoriiniBase#web-ui).
 |---|---|
 | [src/main.cpp](src/main.cpp) | Registers the gadget's modules with `Loriini`, then starts it |
 | [src/displays/](src/displays) | The displays: driver, drawing tasks, logo, WiFi and test pictures |
-| [src/eyes/](src/eyes) | The eyes: loading a set, drawing it, how they move |
+| [src/eyes/](src/eyes) | The eyes: loading a set, drawing it, how they move and sleep |
 | [src/sets/](src/sets) | Eye sets: built in, in the file system and from the online catalog |
 | [src/sound/](src/sound) | The microphones, and where a sound comes from |
 | [src/control/](src/control) | The home and Eyes pages, `/api/eyes`, MQTT, and reactions to sound |

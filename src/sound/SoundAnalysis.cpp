@@ -57,6 +57,9 @@ bool CSoundAnalysis::process(const float *left, const float *right, const float 
     floors[c] += level[c] < floors[c] ? (level[c] - floors[c]) * FLOOR_FALL : FLOOR_RISE_DB;
   }
 
+  standingOut = above >= SOUND_ABOVE_FLOOR_DB ? loudest : 0;
+  const bool standsOut = standingOut >= SOUND_THRESHOLD_DB;
+
   if (pending) {
     pendingLevel = max(pendingLevel, loudest);
     pendingLoud = pendingLoud || (loudest >= SOUND_LOUD_DB && above >= SOUND_LOUD_ABOVE_DB);
@@ -69,7 +72,7 @@ bool CSoundAnalysis::process(const float *left, const float *right, const float 
   }
 
   const bool loud = loudest >= SOUND_LOUD_DB && above >= SOUND_LOUD_ABOVE_DB && blocks >= loudQuietUntil;
-  if (loud || (loudest >= SOUND_THRESHOLD_DB && above >= SOUND_ABOVE_FLOOR_DB && blocks >= quietUntil)) {
+  if (loud || (standsOut && blocks >= quietUntil)) {
     pending = 1;   // The window is then the block before, this one and the next
     pendingLevel = loudest;
     pendingLoud = loud;

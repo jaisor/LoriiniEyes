@@ -14,12 +14,18 @@ class CMicrophones : public CModule {
 public:
   const char* getName() const override { return "Microphones"; }
 
-  // Called in the microphones' task, for sounds that stand out, with reacting to sound on. Has to be quick.
+  // Both are called in the microphones' task, and have to be quick. For sounds that stand out, whether to react
+  // to them or not (isReacting()):
   void onSound(std::function<void(const sound_t &sound)> f) { handler = f; }
+  // And for every 10 ms of them, with the level in dB: also what gets louder later on
+  void onLevel(std::function<void(float db)> f) { levelHandler = f; }
   bool isReacting() const { return reacting; }
+  // Turned on in the device settings when it started. Off, nothing listens, and the Sound page isn't there.
+  bool isOn() const { return on; }
 
   void addSettings(CSettings &settings) override;
   void begin(CDevice &device) override;
+  void loop() override;
 
   #ifdef LORIINI_WIFI
   void webSetup(AsyncWebServer &server) override;
@@ -30,10 +36,14 @@ public:
 
 private:
   std::function<void(const sound_t&)> handler;
+  std::function<void(float)> levelHandler;
   i2s_chan_handle_t channel = nullptr;
+  bool on = false;                          // The enabled setting, as it was at startup
   bool running = false;
+  uint32_t tsRestart = 0;
 
   // Settings, changed from other tasks
+  bool enabled = true;
   uint16_t sensitivity[2] = { 100, 100 };   // Percent, left and right
   bool reacting = true;
   uint16_t spacingMm = 100;

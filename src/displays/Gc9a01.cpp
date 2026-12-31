@@ -4,6 +4,7 @@
 
 #define CMD_SLEEP_OUT   0x11
 #define CMD_INVERT_ON   0x21
+#define CMD_DISPLAY_OFF 0x28
 #define CMD_DISPLAY_ON  0x29
 #define CMD_COLUMNS     0x2A
 #define CMD_ROWS        0x2B
@@ -119,8 +120,8 @@ bool CGc9a01::begin(spi_host_device_t host, const display_pins_t &pins, uint32_t
   return true;
 }
 
-void CGc9a01::displayOn() {
-  command(CMD_DISPLAY_ON);
+bool CGc9a01::turnOn(bool on) {
+  return command(on ? CMD_DISPLAY_ON : CMD_DISPLAY_OFF);
 }
 
 bool CGc9a01::sendStrip(uint16_t y, uint16_t rows, const uint16_t *pixels) {

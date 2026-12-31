@@ -27,7 +27,10 @@ public:
 
   // From any task. false when it can't take more right now.
   bool ask(const eye_request_t &request);
+  // From the microphones' task: a sound that stands out from the noise, as often as it's heard
+  void hear(float db) { if (db > heard) heard = db; }
   bool isSteered() const { return steered; }   // The eyes look where they were asked to
+  SleepStage getSleepStage() const { return sleepStage; }
   uint8_t getBrightness() const { return eyeBrightness; }
   // Draws this set from the next frame on, and owns it. nullptr: there is none to draw. From one task only.
   void showSet(CEyeSet *set);
@@ -47,6 +50,7 @@ private:
     uint16_t *picture = nullptr;                // Test picture, in PSRAM, colors as DISPLAY_COLOR()
     uint16_t *overlay = nullptr;                // What shows over the picture, likewise
     uint16_t *strips[2] = { nullptr, nullptr }; // One is sent while the other is filled, in internal RAM
+    bool on = false;                            // Only once something is drawn: its memory starts as noise
   };
 
   CDevice *device = nullptr;
@@ -65,6 +69,7 @@ private:
   network_info_t requestedNetwork = {};
   std::atomic<uint32_t> requestCount{0};
   QueueHandle_t asked = nullptr;                // eye_request_t
+  std::atomic<float> heard{0};                  // The loudest since the last frame, dB
   std::atomic<CEyeSet*> nextSet{nullptr};
   std::atomic<bool> noSet{false};
 
@@ -74,17 +79,21 @@ private:
     uint32_t now;
     bool overlay;
     bool eyes;
+    bool dark;                                  // Asleep for long: black, and turned off
     uint8_t glare, brightness;
     bool full;                                  // All rows, not only those that move
   } frame = {};
   uint8_t shown = 0;                            // What the last frame was of
   uint8_t partial = 0;                          // Frames since a full one
+  uint32_t tsAwake = 0;                         // The last frame they weren't fast asleep in
   bool rightSent = false;
   eye_t left{true}, right{false};               // The art is the eye on the viewer's left: the device's right
   CEyeSet *eyeSet = nullptr;
   CEyeMotion motion;
   eye_pose_t leftPose, rightPose;               // Drawn, or being drawn
   std::atomic<bool> steered{false};
+  std::atomic<SleepStage> sleepStage{SleepStage::AWAKE};
+  std::atomic<bool> dark{false};
   Arduino_Canvas *canvas = nullptr;
 
   // Measured by the task, once a second

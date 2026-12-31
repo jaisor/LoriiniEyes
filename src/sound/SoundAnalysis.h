@@ -34,12 +34,16 @@ public:
   float getLevel(uint8_t channel) const { return shown[channel]; }   // Left 0, right 1. Falls slowly.
   float getAverage(uint8_t channel) const { return average[channel]; }   // Over a second or so
   float getFloor(uint8_t channel) const { return floors[channel]; }  // The steady noise
+  // Of the last block, when that stands out from the noise, and 0 when not. Also in the pause after a sound, and
+  // when it's too quiet to react to.
+  float getStandingOut() const { return standingOut; }
 
 private:
   struct filter_t { float x1 = 0, x2 = 0, y1 = 0, y2 = 0, last = 0; };
   filter_t filters[2];
   float heard[2][SOUND_WINDOW * SOUND_BLOCK] = {};   // The last blocks, for the direction
   float shown[2] = {}, average[2] = {}, floors[2] = { 40, 40 };
+  float standingOut = 0;
   uint32_t blocks = 0;
   uint32_t quietUntil = 0, loudQuietUntil = 0;       // In blocks: reactions need a pause between them
   uint8_t pending = 0;                               // Blocks until a sound is complete enough to locate

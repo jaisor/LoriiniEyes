@@ -27,6 +27,8 @@
 #define FRAME_MS 30             // 33 a second: drawing nonstop, the web server and updates hardly get any time
 #define FULL_FRAME_EVERY 100   // Frames of the eyes: the others are only the rows that move
 
+#define DARK_AFTER_MS (5 * 60 * 1000)   // Of sleep, eyes shut: then the displays go off until they wake up
+
 #define DOT_RADIUS 9
 #define DOT_ORBIT 104      // From the center, on the rim the test picture leaves free
 #define DOT_TURN_MS 3000   // Once around
@@ -45,6 +47,19 @@ void CDisplays::addSettings(CSettings &settings) {
   settings.addInt("eyeLively", "Liveliness", &habits.liveliness, 0, 100, 50, "How often they look somewhere else").slider("%");
   settings.addInt("eyeBlinkSec", "Time between blinks", &habits.blinkSec, 2, 30, 6, "On average").slider(" seconds");
   settings.addBool("eyeWinks", "Wink now and then", &habits.winks, true);
+  settings.group("Sleep");
+  settings.addBool("sleepOn", "Fall asleep", &habits.sleep.enabled, false,
+    "After some time awake the eyes get heavy, and close in about a minute");
+  settings.addInt("sleepMin", "After", &habits.sleep.minutes, 1, 720, 10, "Steering them or having them blink or wink starts this over")
+    .unitLabel("minutes");
+  // The Eyes page (CControl) shows what the number means
+  settings.addInt("sleepQuietness", "Only when it's quiet", &habits.sleep.quiet, 0, 100, 60,
+    "All the way to the left is off: sounds don't keep them awake. Further right, it has to be quieter. Steady noise doesn't count.")
+    .slider();
+  settings.addBool("sleepWake", "Wake up from a sound", &habits.sleep.wakeBySound, true,
+    "Without this, only from the home page, the API or Home Assistant");
+  settings.addInt("sleepWakeDb", "How loud it has to be to wake them", &habits.sleep.wakeDb, 60, 110, 75,
+    "A voice close by is about 65, a clap 85 or more. The Sound page shows what the microphones hear.").slider(" dB");
   settings.group("Displays");
   settings.addBool("testPicture", "Test picture", &testPicture, false,
     "Instead of the eyes: which display it is, which way is up, and the colors");
@@ -168,7 +183,6 @@ void CDisplays::run() {
   Overlay overlay = Overlay::LOGO;   // Drawn by beginDisplay(); stays until loop() knows about WiFi
   uint32_t seenRequest = 0;
   uint32_t tsOverlay = millis();
-  bool displaysOn = false;
 
   uint32_t tsMeasure = millis();
   uint16_t frames = 0;
@@ -210,11 +224,6 @@ void CDisplays::run() {
       vTaskDelay(pdMS_TO_TICKS(100));   // Don't take all of the core's time failing
       continue;
     }
-    if (!displaysOn) {   // Only now: until something is drawn, the displays' memory is noise
-      displaysOn = true;
-      left.display.displayOn();
-      right.display.displayOn();
-    }
 
     const uint32_t now = millis();
     frames++;
@@ -233,14 +242,23 @@ bool CDisplays::drawFrame(bool overlay, uint32_t now) {
   frame.now = now;
   frame.overlay = overlay;
   frame.eyes = eyeSet && !testPicture && !overlay;
+  const float db = heard.exchange(0);   // First: what wakes the eyes may also ask them to look there
+  if (db > 0) motion.hear(db, habits, now);
   eye_request_t request;
   while (xQueueReceive(asked, &request, 0)) motion.request(request, now);
   if (frame.eyes) {
     motion.update(habits, now);
     steered = motion.isSteered();
+    sleepStage = motion.getSleepStage();
+  }
+  if (!frame.eyes || sleepStage != SleepStage::ASLEEP) tsAwake = now;
+  dark = frame.dark = now - tsAwake >= DARK_AFTER_MS;
+  if (frame.dark && shown == 3) return true;
+  if (frame.eyes && !frame.dark) {
     const uint8_t brightness = eyeBrightness, glare = eyeGlare;
+    // Nothing moved: the displays keep their picture
     if (shown == 1 && motion.pose(true) == leftPose && motion.pose(false) == rightPose && glare == frame.glare
-      && brightness == frame.brightness) return true;   // Nothing moved: the displays keep their picture
+      && brightness == frame.brightness && ++partial < FULL_FRAME_EVERY) return true;
     leftPose = motion.pose(true);
     rightPose = motion.pose(false);
     if (brightness != frame.brightness) shown = 0xFF;   // Also of the rows that don't move
@@ -248,7 +266,7 @@ bool CDisplays::drawFrame(bool overlay, uint32_t now) {
     frame.brightness = brightness;
   }
   // Everything when something else was showing, and now and then, in case a glitch on the wires left a mark
-  const uint8_t shows = overlay ? 0 : frame.eyes ? 1 : 2;
+  const uint8_t shows = overlay ? 0 : frame.dark ? 3 : frame.eyes ? 1 : 2;
   frame.full = !frame.eyes || shows != shown || ++partial >= FULL_FRAME_EVERY;
   if (frame.full) partial = 0;
   shown = shows;
@@ -257,7 +275,9 @@ bool CDisplays::drawFrame(bool overlay, uint32_t now) {
   xTaskNotifyGive(rightTask);
   const bool leftSent = drawEye(left, leftPose);
   ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-  return leftSent && rightSent;
+  if (leftSent && rightSent) return true;
+  shown = 0xFF;   // All of it again
+  return false;
 }
 
 void CDisplays::runRight() {
@@ -271,7 +291,7 @@ void CDisplays::runRight() {
 // Strip by strip: one is sent while the next is filled
 bool CDisplays::drawEye(eye_t &eye, const eye_pose_t &pose) {
   int16_t first = 0, end = DISPLAY_SIZE;
-  if (frame.eyes) {
+  if (frame.eyes && !frame.dark) {
     eye.renderer.setPose(pose);
     eye.renderer.setGlare(frame.glare);
     eye.renderer.setBrightness(frame.brightness);
@@ -284,13 +304,19 @@ bool CDisplays::drawEye(eye_t &eye, const eye_pose_t &pose) {
   for (int16_t y = first; y < end; y += DISPLAY_STRIP_ROWS, buffer ^= 1) {
     const int16_t rows = min<int16_t>(DISPLAY_STRIP_ROWS, end - y);
     uint16_t *strip = eye.strips[buffer];
-    if (frame.eyes) {
+    if (frame.dark) {
+      memset(strip, 0, rows * DISPLAY_SIZE * sizeof(uint16_t));
+    } else if (frame.eyes) {
       eye.renderer.drawRows(y, rows, strip);
     } else {
       memcpy(strip, (frame.overlay ? eye.overlay : eye.picture) + y * DISPLAY_SIZE, rows * DISPLAY_SIZE * sizeof(uint16_t));
       if (!frame.overlay) drawDot(strip, y, rows, frame.now);
     }
     if (!eye.display.sendStrip(y, rows, strip)) return false;
+  }
+  if (eye.on == frame.dark) {   // After the picture: on with what it should show, off once it's black
+    if (!eye.display.turnOn(!frame.dark)) return false;
+    eye.on = !frame.dark;
   }
   return true;
 }
@@ -326,6 +352,7 @@ void CDisplays::printStatusHtml(Print &out) {
 void CDisplays::statusJson(JsonObject json) {
   JsonObject displays = json["displays"].to<JsonObject>();
   displays["running"] = started;
+  displays["dark"] = dark.load();   // Turned off: asleep for long
   displays["fps"] = fps10 / 10.0;
   displays["slowest_ms"] = slowestMs.load();
 }

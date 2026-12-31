@@ -44,6 +44,7 @@ private:
 
   void react(const sound_t &sound);
   uint8_t getPlace() const;
+  bool isSleeping() const;   // Or falling asleep
   void lookAt(uint8_t place);
 
   #ifdef LORIINI_MQTT

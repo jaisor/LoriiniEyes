@@ -1,5 +1,6 @@
 #include "Microphones.h"
 
+#include <Update.h>
 #include <driver/gpio.h>
 #include <esp_heap_caps.h>
 #include "Pins.h"
@@ -8,9 +9,13 @@
 #define TASK_PRIORITY 13
 #define TASK_CORE 1
 #define TASK_STACK 4096
+#define RESTART_DELAY_MS 1500   // The setting is still being saved, and the page answered
 #define DMA_BLOCKS 4   // 40 ms, in internal memory: 4 KB each
 
 void CMicrophones::addSettings(CSettings &settings) {
+  settings.group("\xF0\x9F\x8E\xA4 Microphones");   // On the Device page
+  settings.addBool("micsOn", "Microphones", &enabled, true,
+    "Off, the eyes don't hear anything, and the Sound page is gone. Changing this restarts the device.");
   settings.page("sound");   // webPages()
   settings.group("Sensitivity");
   settings.addInt("micLeft", "Left microphone", &sensitivity[0], 10, 400, 100).slider("%");
@@ -24,12 +29,29 @@ void CMicrophones::addSettings(CSettings &settings) {
 }
 
 void CMicrophones::begin(CDevice &device) {
+  on = enabled;
+  if (!on) {
+    Log.infoln("Microphones: turned off");
+    return;
+  }
   running = start() && xTaskCreatePinnedToCore([](void *self) { ((CMicrophones*)self)->run(); }, "microphones",
     TASK_STACK, this, TASK_PRIORITY, nullptr, TASK_CORE) == pdPASS;
   if (running) {
     Log.infoln("Microphones: listening at %i Hz", SOUND_RATE);
   } else {
     Log.errorln("Microphones: starting failed");
+  }
+}
+
+// The base asks for the pages, and so makes the menu, only once: a restart turns them on and off
+void CMicrophones::loop() {
+  if (enabled == on) {
+    tsRestart = 0;
+  } else if (!tsRestart) {
+    tsRestart = millis() | 1;
+  } else if (millis() - tsRestart > RESTART_DELAY_MS && !Update.isRunning()) {
+    Log.noticeln("Microphones turned %s, restarting", enabled ? "on" : "off");
+    ESP.restart();
   }
 }
 
@@ -99,7 +121,9 @@ void CMicrophones::run() {
         heard.tsSound = millis();
       }
     }
-    if (found && reacting && handler) handler(sound);
+    const float standingOut = analysis.getStandingOut();
+    if (standingOut > 0 && levelHandler) levelHandler(standingOut);
+    if (found && handler) handler(sound);
   }
 }
 
@@ -107,6 +131,8 @@ void CMicrophones::run() {
 #include <ESPAsyncWebServer.h>
 
 void CMicrophones::toJson(JsonObject json) {
+  json["enabled"] = on;
+  if (!on) return;
   json["running"] = running;
   json["lost"] = (uint32_t)lost;
   json["threshold"] = SOUND_THRESHOLD_DB;
@@ -185,12 +211,14 @@ static const char htmlSound[] PROGMEM = R"=====(
 )=====";
 
 std::vector<web_page_t> CMicrophones::webPages() {
+  if (!on) return {};
   return {
     { "sound", "Sound \xF0\x9F\x8E\xA4", [](CWebPage &page) { page.printStatic(htmlSound); } },
   };
 }
 
 void CMicrophones::printStatusHtml(Print &out) {
+  if (!on) return;
   std::lock_guard<std::mutex> guard(lock);
   out.print("<fieldset><legend><strong>&#x1F3A4; Microphones</strong></legend>");
   for (uint8_t c = 0; c < 2; c++) {

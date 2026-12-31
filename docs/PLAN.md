@@ -15,6 +15,7 @@ decisions.
 | 6 | [Eye sets from online](#6-eye-sets-from-online) | Done on the device; the catalog isn't published yet |
 | 7 | [Microphones](#7-microphones) | Written; not tried with microphones, as they aren't wired yet |
 | 8 | [Reacting to sound](#8-reacting-to-sound) | Written; tried with made-up sounds only |
+| 9 | [Falling asleep](#9-falling-asleep) | Written; tried in the preview only |
 
 Milestones 1 to 6 build on each other. 7 only needs the foundation, so it can move earlier.
 
@@ -133,6 +134,9 @@ The eyes come alive by themselves.
 - Capture on one I2S bus at 48 kHz, in a task of its own. Levels, noise and the difference between the two on the Sound
   page, live, next to a sensitivity slider for each.
 - 40 ms of buffers. No sound was lost with 40 web requests a second; saving an eye set can lose a moment of it.
+- A switch on the Device page turns them off: no task, no Sound page or menu entry, no sound settings on the Eyes page and
+  no **React to sound** in Home Assistant. It restarts the device, as the base makes its menu once, when the web server
+  starts.
 
 **Left to do:** wire them; check that left is left, how much noise WiFi and the displays add, and calibrate.
 
@@ -146,6 +150,24 @@ The eyes come alive by themselves.
   twice as sensitive. A room with echoes will be worse. It takes 6% of a core.
 
 **Left to do:** try it with claps and voices in a room, and adjust the thresholds in `src/sound/SoundAnalysis.h`.
+
+### 9. Falling asleep
+
+- A setting, off at first, with the minutes until then. Over about a minute the lids sag and are pulled up again a
+  little less each time, the eyes roll up under them, blinks get slower, looking around rarer and the pupils narrower.
+  They nod off once, catch themselves, and shut.
+- The time counts from the last thing asked of them, and with **Only when it's quiet** also from the last sound that
+  stands out from the noise: steady noise doesn't keep them awake. That is a slider for how quiet it has to be, from 90
+  dB down to 40, and off all the way to the left. They don't fall asleep while steered.
+- A sound from a set level on wakes them with a start, and they look towards it. That uses the level of every 10 ms,
+  as a sound can get loud after it began. **Wake up** and turning the setting off wake them slowly.
+- After 5 minutes asleep the displays are drawn black and turned off (the panel only: the backlight has no pin), and
+  come back with the first frame of waking up. Brightness and the other settings aren't touched.
+- `CEyeSleep` is the firmware's, `tools/eye-preview/sleep.js` the preview's. The two gave the same lids in 11 million
+  simulated frames, with the same random numbers.
+
+**Left to do:** watch it on the displays, also them going dark and coming back, and find a good default for how loud a
+sound has to be.
 
 ## Open questions
 

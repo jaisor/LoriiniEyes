@@ -25,9 +25,11 @@ public:
 
   // core: the one sendStrip() will be called on. The bus's interrupts have to be on it too: with a task on the
   // other core, the SPI driver now and then missed the end of a transfer and waited for it forever.
-  // rotation: quarter turns clockwise, 0-3. The display stays dark until displayOn().
+  // rotation: quarter turns clockwise, 0-3. The display stays dark until turnOn().
   bool begin(spi_host_device_t host, const display_pins_t &pins, uint32_t clockHz, uint8_t core, uint8_t rotation = 0);
-  void displayOn();
+  // Off, it shows nothing and keeps its settings and picture. The backlight stays on: the modules have no pin for
+  // it. As sendStrip(), waits for the strip before, and has to be called on the same core.
+  bool turnOn(bool on);
 
   // Sends rows of full width in the background. Waits for the strip sent before it to be out, so pixels
   // has to stay as it is until the next call returns. DMA capable memory; colors as DISPLAY_COLOR().
