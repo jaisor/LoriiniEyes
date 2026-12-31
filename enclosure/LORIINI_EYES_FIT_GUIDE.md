@@ -150,6 +150,27 @@ The socket does not go into the head directly. The head has a square exit with a
 - Sockets of this kind differ. Ask the user to measure theirs behind the face: thickness, width without the tabs, and width over the tabs. If they differ from section 1, change `usb_mount()` in `build_compat_parts.py`: opening 0.3 mm higher than the body and 1.4 mm narrower than the width over the tabs, channel 0.7 mm higher than the body.
 - Do not lengthen the arms. They end **0.65 mm** short of the ledge because supports leave it rough, and they are thicker at the base (1.7 mm, down to 1.0 mm at the tip) so that they do not snap off.
 
+**Heat vents (optional)**
+
+Slots low and high in the back half, so that warm air leaves at the top and cool air comes in underneath. There is no STEP file for them, because they follow the figure's own surface: model them from this table. The sizes are those of the cat.
+
+| | Size (mm) |
+|---|---|
+| Slot | 2.8 wide with round ends, 10 to 12.5 long, the long side running front to back |
+| Wall at the slot, at right angles to the surface | 5 |
+| Sideways lean of the slot through that wall | 3.6 |
+| Between the middles of two slots | 5.6 to 6 |
+| Plastic left between two slots | at least 1.6 |
+| From the parting face | at least 2.5 |
+| From the holes of the alignment pins | at least 1.5 |
+
+- **The lean hides the inside.** It has to be larger than the slot is wide, or there is a straight view in. In a thinner wall the same lean is a flatter angle (36° in 5 mm, 50° in 3 mm), which leaves less plastic between the slots, so use narrower slots or space them wider there. Measure the lean at right angles to the surface, not straight up, or a sloped back lets you see in.
+- **Where the wall is thicker than 5 mm, hollow it from the inside** behind the slots, with 45° roofs. A long narrow slot lets hardly any air through. Hollows of neighbouring slots may join. Leave at least 3 mm of wall in front of them everywhere.
+- Use a row at the top and a row at the bottom with about the same open area, as far apart in height as possible. The cat has 6 and 6 slots, 159 and 134 mm². If a neck or body covers the middle of the bottom, put the slots on both sides of it.
+- Keep slots and hollows away from the board posts (the cat has 8.2 mm from their axes), the USB exit, the eye sockets and the microphone slots. A vent next to a microphone would let it hear the inside of the head.
+- **Do not promise much cooling.** For the cat, a rough calculation gives 0.5 litres of air a minute and 0.15 W carried out when the inside is 15 °C warmer than the room. Most of the heat still leaves through the walls. A small fan helps far more than larger slots.
+- Check on the final mesh: still one piece, exactly one new opening per slot, and no straight line into the head from above, below or behind. From the side a thin strip may show: in the cat from about 6°, at most 2.3 mm wide.
+
 ## 5. Steps
 
 1. **Ask the user** only what you cannot decide: what the figure is, its rough size, and where the board and the USB cable or socket should go. A head of about 125 mm wide fits comfortably; under about 100 mm is hard.
@@ -157,7 +178,7 @@ The socket does not go into the head directly. The head has a square exit with a
 3. **Hollow it** (walls about 3 mm) and **split it** into two halves behind the eyes.
 4. **Choose the placements:** an origin and two directions for each eye and microphone, for the USB exit and for the strip board. Write those of the eyes and microphones to a JSON file as `check_model.py` describes.
 5. **Add:** for each eye, `eye_socket_add` ∩ outer shape, joined to the half with the sockets. The same for `mic_slot_add`, and for `mic_slot_stop_add` on the other half. For the back: `usb_exit_add` as it is, and `board_posts_add` ∩ outer shape.
-6. **Cut:** `eye_socket_cut`, `mic_slot_cut`, `usb_exit_cut` and `board_posts_cut`. All cuts come after all additions, or one eye's block fills the other's socket.
+6. **Cut:** `eye_socket_cut`, `mic_slot_cut`, `usb_exit_cut` and `board_posts_cut`. All cuts come after all additions, or one eye's block fills the other's socket. Heat vents, if wanted, come last.
 7. **Add the rest:** cable ways, pins or screws to hold the halves together.
 8. **Run the check** and fix the placements until it says `ALL PASS`:
 
@@ -197,6 +218,7 @@ Microphone frame:
 - **Clip:** flat, as saved, with the three pads up. PETG rather than PLA, which slowly loses its spring. 4 or more walls, no supports.
 - **Halves:** supports inside the sockets and pin pockets, removed completely from the seat and the groove.
 - **Board posts:** at least 4 walls, so that the posts come out nearly solid. Press the inserts in with a soldering iron, level with the end of the post, and let them cool before the board goes on.
+- **Heat vents:** with the parting face on the bed the slots need no supports, so block supports inside them. They are hard to remove from a leaning slot.
 - **USB mount:** as saved, with the inner end on the bed and supports under the lip only. PETG, as its arms bend. Clean the underside of the ledge in the head before it goes in.
 - **USB socket:** feed its wires through the exit and the mount, snap the mount into the head, then the socket into the mount, and solder or plug the wires in last.
 - **Eye:** lens in with the dome first, display with its pins at the bottom, then the clip with its gap over the pins and its pads towards the display. Squeeze the clip with pliers in its two holes and let go in the groove.
@@ -210,7 +232,7 @@ The firmware expects the display pins at the bottom. If a design needs them else
 ## 8. What has been proven
 
 - **Printed and confirmed in the first figure, a cat that is not in this repository:** lens, left display, spring clip and the alignment pins with a 0.1 mm gap fit.
-- **Checked on the model only, not yet confirmed in print:** the right eye, the microphone slots, the microphone stop on the other half, the board posts, the USB exit and the USB mount with its 14.0 × 5.8 mm opening.
+- **Checked on the model only, not yet confirmed in print:** the right eye, the microphone slots, the microphone stop on the other half, the board posts, the USB exit, the USB mount with its 14.0 × 5.8 mm opening, and the heat vents. The cooling is calculated, not measured.
 - **Printed or measured and found wrong, corrected above:** posts 48.3 × 39.5 mm apart did not match the board, straight 5 mm posts snapped, a 14.5 × 7.5 mm USB opening left the socket loose, and spring arms that ended close to their ledge caught on what the supports left behind and did not lock.
 - **The example head** passes the check, and the USB mount, the socket, the board and the ESP32-S3 fit in it without touching. It has not been printed.
 
