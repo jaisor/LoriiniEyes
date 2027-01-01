@@ -13,8 +13,12 @@
 #define LEFT_ROTATION  0
 #define RIGHT_ROTATION 0
 
-#define LOGO_SHOWN_MS 2000      // At least: WiFi can be up sooner
+// The eyes don't wait for WiFi: joining a network that isn't there takes up to a minute, and in setup mode with one
+// configured the base restarts after a minute without anyone joining its access point, to try the network again
+#define LOGO_SHOWN_MS 2000
 #define NETWORK_SHOWN_MS 2000
+#define SETUP_SHOWN_MS 15000    // How to connect, in setup mode
+#define SETUP_EVERY_MS 60000    // From one showing to the next, for as long as setup mode lasts
 
 // A task for each eye, on a core each. Above the loop and the web server's task (AsyncTCP, 10), which would
 // hold up frames while serving pages, and below WiFi and TCP/IP (18 and up). They leave the others the time
@@ -84,9 +88,7 @@ void CDisplays::begin(CDevice &device) {
       this, TASK_PRIORITY, &leftTask, LEFT_CORE) == pdPASS;
   if (started) {
     Log.infoln("Displays: two at %i MHz", DISPLAY_CLOCK_HZ / 1000000);
-    #ifndef LORIINI_WIFI
-    request(Overlay::NONE);   // Nothing to wait for: the logo for its time, then the eyes
-    #endif
+    request(Overlay::NONE);   // The logo for its time, then the eyes, unless loop() has asked for more by then
   } else {
     Log.errorln("Displays: starting the task failed");
   }
@@ -130,11 +132,18 @@ void CDisplays::keepCanvas(uint16_t *picture) {
 void CDisplays::loop() {
   if (!started) return;
   const DeviceState state = device->getState();
-  if (state == seenState) return;
+  if (state == seenState) {
+    if (state == DeviceState::WIFI_AP_CREATED && millis() - tsSetup >= SETUP_EVERY_MS) {
+      tsSetup = millis();
+      request(Overlay::SETUP);
+    }
+    return;
+  }
   const bool wasSetup = seenState == DeviceState::WIFI_AP_CREATED;
   seenState = state;
 
   if (state == DeviceState::WIFI_AP_CREATED) {
+    tsSetup = millis();
     request(Overlay::SETUP);
   } else if (state == DeviceState::WIFI_CONNECTED && !networkShown) {
     networkShown = true;   // Not again after a reconnect
@@ -180,7 +189,7 @@ void CDisplays::takeSet() {
 }
 
 void CDisplays::run() {
-  Overlay overlay = Overlay::LOGO;   // Drawn by beginDisplay(); stays until loop() knows about WiFi
+  Overlay overlay = Overlay::LOGO;   // Drawn by beginDisplay(); begin() has already asked for what comes next
   uint32_t seenRequest = 0;
   uint32_t tsOverlay = millis();
 
@@ -211,7 +220,8 @@ void CDisplays::run() {
       }
       tsOverlay = millis();
     }
-    if (overlay == Overlay::NETWORK && millis() - tsOverlay >= NETWORK_SHOWN_MS) {
+    if ((overlay == Overlay::NETWORK && millis() - tsOverlay >= NETWORK_SHOWN_MS)
+      || (overlay == Overlay::SETUP && millis() - tsOverlay >= SETUP_SHOWN_MS)) {
       overlay = Overlay::NONE;
     }
 

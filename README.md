@@ -242,13 +242,14 @@ With an MQTT server set (⚙️ → MQTT), Home Assistant finds buttons to blink
 
 ## First boot
 
-The displays start with the Jaisor logo, half of it on each, until WiFi is up or the device has turned to setup mode.
-If the configured network can't be reached, that takes up to a minute.
+The displays start with the Jaisor logo, half of it on each, for 2 seconds, then the eyes: they don't wait for WiFi.
 
-With no network configured the device starts an access point, `LoriiniEyes_<chip id>`, password `password123`. Join
-it, open <http://192.168.4.1>, go to ⚙️ → **WiFi** and enter your network. The displays show the same: the access
-point's name, its password and the address. The device then restarts and joins it; the displays show the network
-and the device's address for 2 seconds, and the serial log has them too. The web UI, MQTT and factory reset are
+With no network configured, or when the configured one can't be reached for about a minute, the device starts an
+access point, `LoriiniEyes_<chip id>`, password `password123`. Join it, open <http://192.168.4.1>, go to ⚙️ →
+**WiFi** and enter your network. The displays show the same for 15 seconds, and again every minute: the access
+point's name, its password and the address. With a network configured and nobody joining the access point, the device
+restarts after a minute to try that network again. Once it has joined, the displays show the network and the device's
+address for 2 seconds, and the serial log has them too. The web UI, MQTT and factory reset are
 described in the [base's README](https://github.com/jaisor/LoriiniBase#web-ui).
 
 ## Miscellaneous

@@ -10,9 +10,9 @@
 
 class Arduino_Canvas;
 
-// The two displays, and the tasks that draw on them: the eyes. From the start until WiFi is up, or has turned to
-// setup mode, they show the Jaisor logo. Then come the network and the device's address for a moment, or in
-// setup mode, how to connect to it, for as long as it lasts. A test
+// The two displays, and the tasks that draw on them: the eyes. They start with the Jaisor logo for a moment, then
+// the eyes, without waiting for WiFi. Once it's up the network and the device's address show for a moment; in
+// setup mode, how to connect to it, for a while every minute. A test
 // picture, to check the wiring with, is a setting, and what shows when there is no eye set to draw. The set
 // comes from CEyeSets.
 // Only the tasks touch the displays: everything else hands it a request.
@@ -62,6 +62,7 @@ private:
   eye_habits_t habits;
   bool networkShown = false;                    // Once per boot
   DeviceState seenState = DeviceState::INITIALIZING;
+  uint32_t tsSetup = 0;                         // When how to connect was last asked for
 
   // What to show over the picture, from loop() to the tasks
   std::mutex requestLock;
