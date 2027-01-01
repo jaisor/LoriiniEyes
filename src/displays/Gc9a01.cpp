@@ -120,6 +120,11 @@ bool CGc9a01::begin(spi_host_device_t host, const display_pins_t &pins, uint32_t
     return false;
   }
 
+  this->rotation = rotation;
+  return configure();
+}
+
+bool CGc9a01::configure() {
   // Again, this one alone, right before its settings: the shared reset came while the displays set up before it
   // were sent theirs, and it doesn't depend on the reset wire reaching this display
   if (!command(CMD_RESET)) return false;

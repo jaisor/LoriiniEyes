@@ -78,6 +78,7 @@ private:
   TaskHandle_t leftTask = nullptr, rightTask = nullptr;
   struct {
     uint32_t now;
+    bool configure;                             // Send the displays their settings again first
     bool overlay;
     bool eyes;
     bool dark;                                  // Asleep for long: black, and turned off
@@ -86,6 +87,8 @@ private:
   } frame = {};
   uint8_t shown = 0;                            // What the last frame was of
   uint8_t partial = 0;                          // Frames since a full one
+  bool configureAgain = false;                  // After a power-on: CONFIGURE_AGAIN_MS
+  uint32_t tsStarted = 0;                       // When the tasks began to draw
   uint32_t tsAwake = 0;                         // The last frame they weren't fast asleep in
   bool rightSent = false;
   eye_t left{true}, right{false};               // The art is the eye on the viewer's left: the device's right

@@ -3,6 +3,7 @@
 #include <Arduino_GFX_Library.h>
 #include <Update.h>
 #include <esp_heap_caps.h>
+#include <esp_system.h>
 #include "Pictures.h"
 #include "Pins.h"
 
@@ -30,6 +31,11 @@
 
 #define FRAME_MS 30             // 33 a second: drawing nonstop, the web server and updates hardly get any time
 #define FULL_FRAME_EVERY 100   // Frames of the eyes: the others are only the rows that move
+
+// After a power-on a display now and then stayed dark, though it was sent its settings, while a reboot (with it
+// powered) always brought it back. So after a power-on both are sent them again, as a reboot would, this long into
+// the logo, by their own tasks. Waiting longer before the first time (2 seconds from power-on) didn't help.
+#define CONFIGURE_AGAIN_MS 1000
 
 #define DARK_AFTER_MS (5 * 60 * 1000)   // Of sleep, eyes shut: then the displays go off until they wake up
 
@@ -87,6 +93,8 @@ void CDisplays::begin(CDevice &device) {
     beginDisplay(right, SPI3_HOST, rightPins, RIGHT_CORE, RIGHT_ROTATION, "RIGHT");
   if (!ok) return;
 
+  const esp_reset_reason_t reason = esp_reset_reason();
+  configureAgain = reason == ESP_RST_POWERON || reason == ESP_RST_BROWNOUT;
   started = xTaskCreatePinnedToCore([](void *self) { ((CDisplays*)self)->runRight(); }, "display_right", TASK_STACK,
       this, TASK_PRIORITY, &rightTask, RIGHT_CORE) == pdPASS
     && xTaskCreatePinnedToCore([](void *self) { ((CDisplays*)self)->run(); }, "displays", TASK_STACK,
@@ -197,6 +205,7 @@ void CDisplays::run() {
   Overlay overlay = Overlay::LOGO;   // Drawn by beginDisplay(); begin() has already asked for what comes next
   uint32_t seenRequest = 0;
   uint32_t tsOverlay = millis();
+  tsStarted = tsOverlay;
 
   uint32_t tsMeasure = millis();
   uint16_t frames = 0;
@@ -255,6 +264,12 @@ void CDisplays::run() {
 
 bool CDisplays::drawFrame(bool overlay, uint32_t now) {
   frame.now = now;
+  frame.configure = configureAgain && now - tsStarted >= CONFIGURE_AGAIN_MS;
+  if (frame.configure) {
+    configureAgain = false;
+    shown = 0xFF;   // All of it, after
+    Log.infoln("Displays: sending their settings again, after the power-on");
+  }
   frame.overlay = overlay;
   frame.eyes = eyeSet && !testPicture && !overlay;
   const float db = heard.exchange(0);   // First: what wakes the eyes may also ask them to look there
@@ -305,6 +320,10 @@ void CDisplays::runRight() {
 
 // Strip by strip: one is sent while the next is filled
 bool CDisplays::drawEye(eye_t &eye, const eye_pose_t &pose) {
+  if (frame.configure) {
+    if (!eye.display.configure()) return false;
+    eye.on = false;   // Dark from its reset: on again after this picture
+  }
   int16_t first = 0, end = DISPLAY_SIZE;
   if (frame.eyes && !frame.dark) {
     eye.renderer.setPose(pose);

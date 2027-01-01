@@ -70,10 +70,11 @@ Both displays show something, fast enough to animate.
   every minute or so to try it again, so waiting on WiFi meant logo and setup screen in turn, and never the eyes). Once
   WiFi is up, the network and the device's address for 2 seconds; in setup mode the access point, its password and the
   address, for 15 seconds every minute.
-- The right display now and then stayed dark or wrong after a cold start (not after a reset, with it powered):
-  probably because its pins floated, picking up the left one's bus as commands, while the left one was set up after
-  the shared reset. Both displays' pins are now driven, chip select high, before the reset, and each gets a software
-  reset right before its settings. Since then it has come up on every cold start tried.
+- Open: a display now and then stays dark (backlight on) after a power-on, while the other one works; a reboot after it
+  (the displays stay powered) brings it back every time. Not enough: driving both displays' pins, chip select high,
+  before the shared reset; a software reset of each right before its settings; waiting until 2 seconds after power-on
+  before the first reset. Being tried: after a power-on, both are sent their settings again 1 second into the logo
+  (`CONFIGURE_AGAIN_MS`), as a reboot does. Until then the Reboot button on the Device page is the workaround.
 - Frame rate, both displays with full frames of the test picture: 40 fps, and 35 with about 30 web requests a second. One full 240x240
   frame at 16 bits is 921,600 bits: 23ms at 40MHz, 11.5ms at 80MHz. Both displays on one bus take twice that, about
   21 fps at 40MHz, which is why each has its own bus. Sending only the area that changed helps too.
