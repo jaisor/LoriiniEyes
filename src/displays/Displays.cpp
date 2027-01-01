@@ -76,10 +76,15 @@ void CDisplays::begin(CDevice &device) {
     return;
   }
 
+  const display_pins_t leftPins = { PIN_LEFT_SCK, PIN_LEFT_MOSI, PIN_LEFT_CS, PIN_LEFT_DC };
+  const display_pins_t rightPins = { PIN_RIGHT_SCK, PIN_RIGHT_MOSI, PIN_RIGHT_CS, PIN_RIGHT_DC };
+  // The right one's pins floated while the left one was set up, and it now and then didn't come up from a cold start
+  CGc9a01::deselect(leftPins);
+  CGc9a01::deselect(rightPins);
   CGc9a01::reset(PIN_DISPLAY_RST);
   const bool ok =
-    beginDisplay(left, SPI2_HOST, { PIN_LEFT_SCK, PIN_LEFT_MOSI, PIN_LEFT_CS, PIN_LEFT_DC }, LEFT_CORE, LEFT_ROTATION, "LEFT") &&
-    beginDisplay(right, SPI3_HOST, { PIN_RIGHT_SCK, PIN_RIGHT_MOSI, PIN_RIGHT_CS, PIN_RIGHT_DC }, RIGHT_CORE, RIGHT_ROTATION, "RIGHT");
+    beginDisplay(left, SPI2_HOST, leftPins, LEFT_CORE, LEFT_ROTATION, "LEFT") &&
+    beginDisplay(right, SPI3_HOST, rightPins, RIGHT_CORE, RIGHT_ROTATION, "RIGHT");
   if (!ok) return;
 
   started = xTaskCreatePinnedToCore([](void *self) { ((CDisplays*)self)->runRight(); }, "display_right", TASK_STACK,

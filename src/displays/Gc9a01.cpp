@@ -2,6 +2,7 @@
 
 #include <ArduinoLog.h>
 
+#define CMD_RESET       0x01
 #define CMD_SLEEP_OUT   0x11
 #define CMD_INVERT_ON   0x21
 #define CMD_DISPLAY_OFF 0x28
@@ -12,6 +13,7 @@
 #define CMD_ORIENTATION 0x36
 
 #define SLEEP_OUT_MS 120
+#define RESET_MS 120     // After a reset, before the next command
 
 // The panel's power, timing and gamma settings: the manufacturer's sequence every GC9A01 driver uses, most
 // of it not in the datasheet
@@ -73,12 +75,19 @@ static const init_command_t INIT_COMMANDS[] = {
 // Mirroring, axis swap and BGR order for each rotation
 static const uint8_t ORIENTATION[] = { 0x08, 0x68, 0xC8, 0xA8 };
 
+void CGc9a01::deselect(const display_pins_t &pins) {
+  for (int8_t pin : { pins.cs, pins.dc, pins.sck, pins.mosi }) {
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, pin == pins.cs || pin == pins.dc);
+  }
+}
+
 void CGc9a01::reset(int8_t pin) {
   pinMode(pin, OUTPUT);
   digitalWrite(pin, LOW);
   delay(10);
   digitalWrite(pin, HIGH);
-  delay(120);
+  delay(RESET_MS);
 }
 
 bool CGc9a01::begin(spi_host_device_t host, const display_pins_t &pins, uint32_t clockHz, uint8_t core,
@@ -111,6 +120,10 @@ bool CGc9a01::begin(spi_host_device_t host, const display_pins_t &pins, uint32_t
     return false;
   }
 
+  // Again, this one alone, right before its settings: the shared reset came while the displays set up before it
+  // were sent theirs, and it doesn't depend on the reset wire reaching this display
+  if (!command(CMD_RESET)) return false;
+  delay(RESET_MS);
   for (const init_command_t &c : INIT_COMMANDS) {
     if (!command(c.cmd, c.data, c.size)) return false;
   }

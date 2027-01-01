@@ -20,6 +20,9 @@ struct display_pins_t {
 class CGc9a01 {
 
 public:
+  // Not listening until begin(): chip select high, the other pins driven. For every display before reset(), so
+  // that one whose pins float doesn't take in what is sent to another (its bus, and crosstalk) as commands.
+  static void deselect(const display_pins_t &pins);
   // The reset pin, shared by the displays: before begin() of any of them
   static void reset(int8_t pin);
 
