@@ -271,7 +271,8 @@ For the XIAO ESP32S3 Plus:
 
 - **Pins:** the microphones and the left display can stay on theirs. GPIO 14 to 18 aren't brought out, so the right display and
   RST have to move, on that board to 38 to 42. Change them in [include/Pins.h](include/Pins.h).
-- **GPIO 10**, the left display's CS, is also the board's battery measurement. Move it too if there is a battery.
+- **Battery:** Seeed lists GPIO 10, the left display's CS, as the battery's measurement, but in the module's schematic (V1.1)
+  nothing connects the two, so it can stay.
 - **Soldering:** only 11 of the pins are through holes. The others are small pads on the edge, and some are needed.
 - **Antenna:** attach the one that comes with it, or WiFi will be weak.
 - **Enclosure:** the board posts and the space for the board are made for the DevKitC-1.

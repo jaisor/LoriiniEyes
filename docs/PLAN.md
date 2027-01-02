@@ -182,6 +182,8 @@ sound has to be.
 - The left display and the microphones keep their pins. The right display and RST move to GPIO 38 to 42, as the XIAO has no
   14 to 18.
 - USB is the module's own socket, with a fully wired USB-C extension lead to the outside of the figure. No pads for USB wires.
+- A battery is possible: two slots, BAT+ and BAT- on the back, to solder its wires to the module's battery pads. The module
+  charges it. No socket or switch on the board for now, and its level isn't measured.
 - Checked in KiCad only: ERC, DRC and the nets against `Pins.h`.
 
 **Left to do:** the firmware's pins for it, next to the DevKitC-1's; then have it made and try it. The enclosure needs
@@ -195,4 +197,4 @@ posts for it: it doesn't fit the strip board's.
 | Where will the eye set catalog live, and under which license are the sets? *Proposed*: a public repository, LoriiniEyeSets, on GitHub Pages. | 6 |
 | Is looking towards a sound and being startled what the microphones are for, or more? | 8 |
 | "Eyes mode" suggests more modes. Which? | later |
-| USB power only, or a battery? How does the USB cable leave the figure? | 8 |
+| Does a figure get a battery? Then which cell, and where do its switch and the USB-C lead's socket go? | 8 |

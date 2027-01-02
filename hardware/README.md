@@ -6,7 +6,7 @@ read without KiCad.
 
 <p>
   <img src="board.png" width="420" alt="The front: the module's pads in the middle, an eye's socket on each side, the microphones' sockets below">
-  <img src="board-bottom.png" width="420" alt="The back: pads for wires with their names, the Jaisor logo and the notices">
+  <img src="board-bottom.png" width="420" alt="The back: pads for wires with their names, the battery's two slots, the Jaisor logo and the notices">
 </p>
 
 37 x 28.5 mm. All parts are on the front, on the left. The back has a pad for a wire for each pin of the sockets.
@@ -21,8 +21,8 @@ read without KiCad.
 the displays need.
 
 It is soldered flat on the board by the 23 pads on its edges, without pin headers. The pads on the board reach 0.7 mm past
-the module, for a soldering iron. The pads under the module (battery, test points, heat) stay unconnected, and there is no copper
-on the board's front below them. Attach the antenna that comes with the module.
+the module, for a soldering iron. Of the pads under the module, only the battery's are used,
+see [Battery](#battery). The others (test points, heat) stay unconnected, and there is no copper on the board's front below them. Attach the antenna that comes with the module.
 
 ## Sockets
 
@@ -53,6 +53,26 @@ wrong pins.
 On the back is a 1.4 x 2 mm pad for every pin, with its name, to solder a wire to: the eyes' 2.3 mm apart along the sides, the
 microphones' 2.2 mm apart. They are the same connections as the sockets, after the resistors, so J1 to J4 can be left out.
 Hold the wires in place with glue or tape: a pull on one can tear its pad off.
+
+## Battery
+
+Optional. There is no socket or switch for one on the board: two plated slots, **BAT+** and **BAT-** on the back, open onto the battery
+pads under the module, and the battery's wires are soldered there. The module has the charger and switches between USB and the
+battery by itself. Without a battery, ignore the slots.
+
+- **Battery:** one 3.7V lithium cell (4.2V when full) **with a protection circuit**: the module has none against discharging it
+  too far. 1000 mAh or more is best, and it has to be able to give 1 A.
+- **Run time**, estimated from datasheets, not measured: the eyes draw about 210 mA from the battery, 350 mA at the worst, with
+  short peaks of 500 to 550 mA. 1000 mAh lasts about 4 hours, 2.5 at the worst. It charges with about 110 mA: some 10 hours.
+- **Soldering:** first the module's edge pads, then fill each slot with solder from the back, with the iron in the slot until the
+  solder wets the pad below. Solder a lead to each, not the battery itself, and check with a meter that the two aren't connected to
+  each other. Hold the leads in place with glue or tape.
+- **Polarity:** nothing on the board or the module protects against a swapped battery, and batteries with plugs are sold with their
+  wires either way round. Check with a meter before connecting one.
+- **Switch:** put it in the lead to BAT+; any small one that carries 1 A. The battery only charges while it is on, and USB powers
+  the eyes in either position.
+- On battery there is nothing on the module's 5V pin; the board doesn't use it. The battery's level isn't measured. Seeed's pin
+  table has "ADC_BAT" on GPIO 10, the left display's CS here, but in the module's schematic (V1.1) nothing connects it to the battery.
 
 ## Firmware
 
@@ -94,6 +114,8 @@ GPIO 8 and 9, Loriini Base's I2C bus, are free, and so are 1, 2, 3, 7, 43 and 44
   only turn on when they see the module's 5.1 kΩ resistors on CC, and sockets with 4 wires don't pass it on. Leave about 20 mm
   for the plug. The board has no pads for USB, and 5V has no connection on it.
 - The module's regulator feeds everything: 600 mA at 3.3V according to its schematic.
+
+The module's battery pads are where Seeed's footprint has them, and their polarity is from its picture of the Plus's back.
 
 To order: in KiCad's board editor, File > Fabrication Outputs. After a change, run ERC and DRC with the schematic parity test.
 
