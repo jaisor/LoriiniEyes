@@ -265,10 +265,12 @@ same speed; what most of them lack is memory. None of these has been tried with 
 | Waveshare ESP32-S3-Zero N8R8 | 8 / 8 MB | Should do with a smaller [partitions.csv](partitions.csv), which leaves about 1.9 MB for eye sets instead of 9.9 |
 | [Seeed XIAO ESP32S3 Plus](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) | 16 / 8 MB | The best match: the same memory as the DevKitC-1, in 21 x 17.8 mm |
 
+[hardware/](hardware) has a board for the XIAO ESP32S3 Plus, with sockets for the eyes and microphones. It hasn't been made yet.
+
 For the XIAO ESP32S3 Plus:
 
 - **Pins:** the microphones and the left display can stay on theirs. GPIO 14 to 18 aren't brought out, so the right display and
-  RST have to move, for example to 38 to 42. Change them in [include/Pins.h](include/Pins.h).
+  RST have to move, on that board to 38 to 42. Change them in [include/Pins.h](include/Pins.h).
 - **GPIO 10**, the left display's CS, is also the board's battery measurement. Move it too if there is a battery.
 - **Soldering:** only 11 of the pins are through holes. The others are small pads on the edge, and some are needed.
 - **Antenna:** attach the one that comes with it, or WiFi will be weak.
@@ -307,6 +309,7 @@ A short freeze with a clean picture is something else: the left eye shares its p
 | [partitions.csv](partitions.csv) | Flash layout: two 3MB app slots, 9.9MB for eye sets |
 | [eyes/](eyes) | Eye sets: artwork and settings, one folder each |
 | [enclosure/](enclosure) | Mounts for a printed figure, and the guide to use them |
+| [hardware/](hardware) | A circuit board with a XIAO ESP32S3 Plus and sockets, as a KiCad project |
 | [tools/eye-preview/](tools/eye-preview) | The desktop preview |
 | [tools/pack_eye.mjs](tools/pack_eye.mjs) | Packs eye sets, for the device or to build in, with the pictures above |
 | [tools/preview_png.mjs](tools/preview_png.mjs) | Draws those pictures |

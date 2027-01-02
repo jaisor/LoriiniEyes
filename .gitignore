@@ -7,3 +7,9 @@
 # Packed for uploading; the ones the firmware embeds are .eyez
 eyes/*.eye
 __pycache__
+# KiCad: window state, backups and caches
+*.kicad_prl
+*-backups/
+fp-info-cache
+~*.lck
+_autosave-*
