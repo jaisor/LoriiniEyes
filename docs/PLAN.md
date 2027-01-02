@@ -177,9 +177,11 @@ sound has to be.
 ### 10. A board of its own
 
 - [hardware/](../hardware) is a KiCad project: a XIAO ESP32S3 Plus soldered flat, and a 1.25 mm socket for each eye and
-  microphone, all on the front. 37 x 28.5 mm, with four M2 holes 32.5 x 24 mm apart.
+  microphone, all on the front. 37 x 28.5 mm, with four M2 holes 32.5 x 24 mm apart. The back has
+  a pad for a wire for each of the sockets' pins.
 - The left display and the microphones keep their pins. The right display and RST move to GPIO 38 to 42, as the XIAO has no
   14 to 18.
+- USB is the module's own socket, with a fully wired USB-C extension lead to the outside of the figure. No pads for USB wires.
 - Checked in KiCad only: ERC, DRC and the nets against `Pins.h`.
 
 **Left to do:** the firmware's pins for it, next to the DevKitC-1's; then have it made and try it. The enclosure needs
