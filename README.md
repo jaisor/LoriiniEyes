@@ -59,6 +59,23 @@ display has an SPI bus of its own so both can be sent a frame at the same time. 
 Loriini Base's I2C bus. Also not to be used on this board: 0, 3, 45, 46 (boot strapping), 19, 20 (USB), 26 to 37
 (flash and PSRAM), 43, 44 (serial).
 
+### Circuit board
+
+[hardware/](hardware) has a carrier board to use instead of the DevKitC-1 and loose wiring, as a KiCad project: a
+[Seeed XIAO ESP32S3 Plus](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) soldered flat on 37 x 28.5 mm, with a socket for
+each eye and each microphone. The right display and RST are on other pins than above:
+[its README](hardware/README.md#firmware) has them, the parts and how to order it.
+
+<p align="center">
+  <a href="hardware/board.png"><img src="hardware/board.png" width="480" alt="The board's front, rendered: the module's pads in the middle, an eye's socket on each side, the microphones' sockets below"></a>
+</p>
+
+A rendering, without the module: the board is designed and checked in KiCad, but not made or tried yet.
+
+How the XIAO ESP32S3 Plus is wired on it, which also serves for wiring one by hand:
+
+![Wiring diagram: the board from the front, with the XIAO ESP32S3 Plus in the middle, both displays at its sides and both microphones below](hardware/wiring.svg)
+
 ### Enclosure
 
 [enclosure/](enclosure) has printable mounts for the displays, their lenses, the microphones, the ESP32-S3's strip board and
@@ -265,7 +282,7 @@ same speed; what most of them lack is memory. None of these has been tried with 
 | Waveshare ESP32-S3-Zero N8R8 | 8 / 8 MB | Should do with a smaller [partitions.csv](partitions.csv), which leaves about 1.9 MB for eye sets instead of 9.9 |
 | [Seeed XIAO ESP32S3 Plus](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) | 16 / 8 MB | The best match: the same memory as the DevKitC-1, in 21 x 17.8 mm |
 
-[hardware/](hardware) has a board for the XIAO ESP32S3 Plus, with sockets for the eyes and microphones. It hasn't been made yet.
+There is a [circuit board](#circuit-board) for the XIAO ESP32S3 Plus, with sockets for the eyes and microphones.
 
 For the XIAO ESP32S3 Plus:
 

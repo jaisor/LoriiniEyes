@@ -24,6 +24,13 @@ It is soldered flat on the board by the 23 pads on its edges, without pin header
 the module, for a soldering iron. Of the pads under the module, only the battery's are used,
 see [Battery](#battery). The others (test points, heat) stay unconnected, and there is no copper on the board's front below them. Attach the antenna that comes with the module.
 
+## Wiring
+
+![Wiring diagram: the board from the front, with the XIAO ESP32S3 Plus in the middle, both displays at its sides and both microphones below](wiring.svg)
+
+Seen from the front, with the module's pins and the sockets' in their real order. Left out: the 33 Ω resistors in the displays'
+SCK and MOSI and the microphones' SCK and WS, and the capacitors. [schematic.pdf](schematic.pdf) has them.
+
 ## Sockets
 
 Molex PicoBlade, 1.25 mm, lying on their side: the connector mostly sold as "JST 1.25" or "MX1.25". JST's own 1.25 mm
@@ -117,7 +124,8 @@ GPIO 8 and 9, Loriini Base's I2C bus, are free, and so are 1, 2, 3, 7, 43 and 44
 
 The module's battery pads are where Seeed's footprint has them, and their polarity is from its picture of the Plus's back.
 
-To order: in KiCad's board editor, File > Fabrication Outputs. After a change, run ERC and DRC with the schematic parity test.
+To order: in KiCad's board editor, File > Fabrication Outputs. After a change, run ERC and DRC with the schematic parity test, and keep
+[wiring.svg](wiring.svg) and the tables above the same.
 
 The module's pad positions are from Seeed's
 [OPL_Kicad_Library](https://github.com/Seeed-Studio/OPL_Kicad_Library), checked against the module's schematic and pinout.
